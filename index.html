@@ -1,0 +1,1904 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IPL.DECODED · Interactive 3D BI Dashboard · 2008–2026</title>
+<meta name="description" content="A fully interactive 3D BI dashboard analyzing 17 IPL seasons. Built by Ankit Gupta.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+<style>
+:root {
+  --bg: #0c0d12;
+  --bg-2: #14151c;
+  --surface: #1a1c25;
+  --surface-2: #22252f;
+  --surface-3: #2c2f3b;
+  --border: #2a2d38;
+  --border-bright: #3a3e4d;
+  --text: #f4f4f6;
+  --text-2: #a8aab5;
+  --text-3: #6b6d78;
+  --accent: #ff3b41;
+  --accent-2: #ffb648;
+  --accent-3: #4cc9f0;
+  --green: #4ade80;
+  --purple: #a855f7;
+  --orange-cap: linear-gradient(135deg, #ff8a00 0%, #ffb648 100%);
+  --purple-cap: linear-gradient(135deg, #6b21a8 0%, #a855f7 100%);
+  --silver-cap: linear-gradient(135deg, #475569 0%, #94a3b8 100%);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+  font-feature-settings: 'ss01';
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+::selection { background: var(--accent); color: white; }
+button, a { cursor: pointer; }
+
+.app {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  min-height: 100vh;
+  max-width: 1700px;
+  margin: 0 auto;
+  position: relative;
+}
+@media (max-width: 1100px) { .app { grid-template-columns: 80px 1fr; } }
+@media (max-width: 900px) { .app { grid-template-columns: 1fr; } }
+
+/* ============== SIDEBAR ============== */
+.sidebar {
+  background: var(--bg-2);
+  border-right: 1px solid var(--border);
+  padding: 24px 18px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+@media (max-width: 900px) {
+  .sidebar { position: relative; height: auto; flex-direction: row; padding: 14px 16px; gap: 12px; align-items: center; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--border); }
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 32px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--border);
+}
+@media (max-width: 900px) { .brand { margin: 0; padding: 0; border: none; flex-shrink: 0; } }
+.brand-mark {
+  width: 34px; height: 34px;
+  background: var(--accent);
+  display: grid; place-items: center;
+  font-family: 'Bricolage Grotesque';
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: -0.02em;
+  border-radius: 8px;
+  color: white;
+  position: relative;
+  overflow: hidden;
+}
+.brand-mark::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.3), transparent 50%);
+}
+.brand-text {
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: -0.01em;
+}
+.brand-text em {
+  font-family: 'Instrument Serif', serif;
+  font-style: italic;
+  font-weight: 400;
+  color: var(--accent);
+}
+@media (max-width: 1100px) and (min-width: 901px) {
+  .brand-text { display: none; }
+  .brand { justify-content: center; }
+}
+
+.nav { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+@media (max-width: 900px) { .nav { flex-direction: row; gap: 4px; } }
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  color: var(--text-2);
+  text-decoration: none;
+  border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: 500;
+  transition: all 0.15s;
+  white-space: nowrap;
+  background: none;
+  border: none;
+  text-align: left;
+  width: 100%;
+  font-family: inherit;
+}
+.nav-item:hover { background: var(--surface); color: var(--text); }
+.nav-item.active { background: var(--surface-2); color: var(--text); }
+.nav-item svg { flex-shrink: 0; opacity: 0.8; }
+@media (max-width: 1100px) and (min-width: 901px) {
+  .nav-item span { display: none; }
+  .nav-item { justify-content: center; padding: 11px; }
+}
+
+/* season filter */
+.season-filter-wrap {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.season-filter-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  margin-bottom: 8px;
+}
+.season-select {
+  width: 100%;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-bright);
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  outline: none;
+  transition: all 0.15s;
+}
+.season-select:hover { border-color: var(--accent); }
+.season-select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255,59,65,0.15); }
+@media (max-width: 1100px) and (min-width: 901px) { .season-filter-wrap { display: none; } }
+@media (max-width: 900px) { .season-filter-wrap { display: none; } }
+
+.sidebar-foot {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--text-3);
+  letter-spacing: 0.05em;
+  line-height: 1.6;
+}
+.sidebar-foot a { color: var(--text); text-decoration: none; }
+.sidebar-foot a:hover { color: var(--accent); }
+@media (max-width: 1100px) and (min-width: 901px) { .sidebar-foot { display: none; } }
+@media (max-width: 900px) { .sidebar-foot { display: none; } }
+
+/* ============== MAIN ============== */
+.view {
+  padding: 28px 32px 80px;
+  background-image: radial-gradient(ellipse 600px 300px at 70% 0%, rgba(255, 59, 65, 0.05), transparent 60%);
+  min-width: 0;
+  animation: fadeView 0.4s ease;
+}
+@keyframes fadeView { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@media (max-width: 900px) { .view { padding: 20px; } }
+
+/* topbar w/ mobile season filter */
+.mobile-season {
+  display: none;
+  margin-bottom: 20px;
+}
+@media (max-width: 900px) { .mobile-season { display: block; } }
+
+/* page title */
+.page-title-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.page-title {
+  font-family: 'Bricolage Grotesque';
+  font-weight: 800;
+  font-size: clamp(32px, 4vw, 48px);
+  letter-spacing: -0.04em;
+  line-height: 1;
+  font-variation-settings: 'opsz' 96, 'wdth' 95;
+}
+.page-title em {
+  font-family: 'Instrument Serif', serif;
+  font-style: italic;
+  font-weight: 400;
+  color: var(--accent);
+}
+.page-meta {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--text-3);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.page-sub {
+  color: var(--text-2);
+  margin-bottom: 32px;
+  max-width: 720px;
+  font-size: 15px;
+}
+
+/* breadcrumb */
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--text-3);
+  margin-bottom: 16px;
+  letter-spacing: 0.05em;
+}
+.breadcrumb a { color: var(--text-2); text-decoration: none; }
+.breadcrumb a:hover { color: var(--text); }
+.breadcrumb .sep { color: var(--text-3); opacity: 0.4; }
+
+/* ============== HERO ============== */
+.hero-card {
+  background:
+    radial-gradient(ellipse at top right, rgba(255, 59, 65, 0.22), transparent 60%),
+    linear-gradient(135deg, #1a1c25 0%, #11131a 100%);
+  border: 1px solid var(--border-bright);
+  border-radius: 16px;
+  padding: 40px 44px;
+  margin-bottom: 28px;
+  position: relative;
+  overflow: hidden;
+}
+.hero-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+}
+.hero-meta {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  position: relative;
+}
+.hero-meta::before {
+  content: '';
+  width: 6px; height: 6px;
+  background: var(--accent);
+  border-radius: 50%;
+  box-shadow: 0 0 10px var(--accent);
+  animation: pulse 2s infinite;
+}
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+.hero-card h1 {
+  font-family: 'Bricolage Grotesque';
+  font-weight: 800;
+  font-size: clamp(32px, 4.5vw, 56px);
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  margin-bottom: 16px;
+  position: relative;
+  font-variation-settings: 'opsz' 96, 'wdth' 95;
+  text-wrap: balance;
+}
+.hero-card h1 em { font-family: 'Instrument Serif', serif; font-style: italic; font-weight: 400; color: var(--accent); }
+.hero-card .lede {
+  font-size: 15px;
+  color: var(--text-2);
+  max-width: 540px;
+  margin-bottom: 24px;
+  position: relative;
+  line-height: 1.55;
+}
+.hero-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--text);
+  color: var(--bg);
+  padding: 11px 20px;
+  border-radius: 100px;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 13px;
+  position: relative;
+  transition: all 0.15s;
+  border: none;
+  font-family: inherit;
+}
+.hero-cta:hover { background: var(--accent); color: white; transform: translateY(-1px); }
+
+/* ============== KPIs ============== */
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 28px;
+}
+@media (max-width: 700px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } }
+.kpi {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px 20px;
+}
+.kpi-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  margin-bottom: 8px;
+}
+.kpi-val {
+  font-family: 'Bricolage Grotesque';
+  font-weight: 700;
+  font-size: 26px;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+.kpi-val sub { font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 400; color: var(--text-3); vertical-align: top; margin-left: 2px; }
+
+/* ============== SECTION LABEL ============== */
+.section-label {
+  display: flex; align-items: baseline; justify-content: space-between;
+  margin: 32px 0 16px;
+  gap: 12px;
+}
+.section-label h2 {
+  font-family: 'Bricolage Grotesque';
+  font-weight: 700;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+.section-label .label-meta {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--text-3);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* ============== CHART CARDS ============== */
+.dual { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 28px; }
+@media (max-width: 900px) { .dual { grid-template-columns: 1fr; } }
+.chart-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 22px;
+}
+.chart-head {
+  display: flex; justify-content: space-between; align-items: baseline;
+  margin-bottom: 18px; flex-wrap: wrap; gap: 8px;
+}
+.chart-head h3 { font-size: 14.5px; font-weight: 600; letter-spacing: -0.01em; }
+.chart-head .trend {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  background: rgba(74, 222, 128, 0.1);
+  color: var(--green);
+  padding: 3px 9px;
+  border-radius: 100px;
+}
+.chart-canvas-wrap { position: relative; height: 240px; }
+
+/* ============== TOSS FEATURE ============== */
+.toss-feature {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 32px;
+  margin-bottom: 28px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+  align-items: center;
+}
+@media (max-width: 800px) { .toss-feature { grid-template-columns: 1fr; padding: 22px; } }
+.toss-bignum {
+  font-family: 'Instrument Serif', serif;
+  font-style: italic;
+  font-size: clamp(96px, 16vw, 180px);
+  line-height: 0.85;
+  color: var(--accent);
+  letter-spacing: -0.04em;
+  text-shadow: 0 0 50px rgba(255, 59, 65, 0.25);
+}
+.toss-bignum sup {
+  font-family: 'Bricolage Grotesque';
+  font-style: normal;
+  font-size: 0.25em;
+  vertical-align: top;
+  font-weight: 700;
+  margin-left: 6px;
+  color: var(--text);
+}
+.toss-cap {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  margin-top: 10px;
+}
+.toss-quote {
+  font-family: 'Instrument Serif', serif;
+  font-size: 22px;
+  line-height: 1.3;
+  margin-bottom: 22px;
+  text-wrap: balance;
+}
+.toss-quote em { color: var(--accent); }
+.toss-bars { display: grid; gap: 12px; }
+.toss-bar { background: var(--bg-2); border-radius: 10px; padding: 14px 16px; }
+.toss-bar-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; font-size: 12px; }
+.toss-bar-top .l { color: var(--text-2); font-family: 'JetBrains Mono', monospace; letter-spacing: 0.05em; text-transform: uppercase; font-size: 10px; }
+.toss-bar-top .r { font-family: 'JetBrains Mono', monospace; font-weight: 700; color: var(--text); }
+.toss-bar-track { height: 6px; background: var(--surface-2); border-radius: 100px; overflow: hidden; }
+.toss-bar-fill { height: 100%; border-radius: 100px; transition: width 1.2s cubic-bezier(0.4, 0, 0.2, 1); }
+
+/* ============== STANDINGS TABLE ============== */
+.standings-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 22px;
+  margin-bottom: 28px;
+}
+.standings-card h3 { font-size: 14.5px; font-weight: 600; margin-bottom: 4px; }
+.standings-card .lb-sub { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--text-3); letter-spacing: 0.05em; margin-bottom: 18px; text-transform: uppercase; }
+.tt-head {
+  display: grid;
+  grid-template-columns: 32px 1fr 60px 60px 60px 1fr;
+  gap: 14px; padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--text-3);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.tt-head .num { text-align: right; }
+.tt-row {
+  display: grid;
+  grid-template-columns: 32px 1fr 60px 60px 60px 1fr;
+  gap: 14px; padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+  align-items: center;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.tt-row:hover { background: var(--surface-2); padding-left: 8px; padding-right: 8px; margin-left: -8px; margin-right: -8px; }
+.tt-row:last-child { border-bottom: none; }
+.tt-rank {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--text-3);
+}
+.tt-rank.top { color: var(--accent-2); font-weight: 700; }
+.tt-team { display: flex; align-items: center; gap: 12px; font-weight: 500; font-size: 14px; min-width: 0; }
+.tt-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+.tt-num { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--text-2); text-align: right; }
+.tt-pct { font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 700; color: var(--text); text-align: right; }
+.tt-bar { background: var(--surface-2); height: 6px; border-radius: 100px; overflow: hidden; align-self: center; }
+.tt-bar-fill { height: 100%; border-radius: 100px; transition: width 1s cubic-bezier(0.4, 0, 0.2, 1); }
+@media (max-width: 700px) {
+  .tt-head, .tt-row { grid-template-columns: 28px 1fr 48px; }
+  .tt-head .h-played, .tt-head .h-won, .tt-head .h-bar, .tt-row > .tt-num, .tt-row > .tt-bar { display: none; }
+}
+
+/* ============== TEAM CARDS GRID ============== */
+.team-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px;
+  margin-bottom: 28px;
+}
+.team-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 22px;
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+.team-card:hover { border-color: var(--border-bright); transform: translateY(-2px); }
+.team-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 4px;
+  background: var(--team-color, var(--accent));
+}
+.team-card-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 18px; }
+.team-card-short {
+  font-family: 'Bricolage Grotesque';
+  font-weight: 800;
+  font-size: 26px;
+  letter-spacing: -0.02em;
+  color: var(--team-color);
+  line-height: 1;
+}
+.team-card-rank {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--text-3);
+}
+.team-card-name {
+  font-size: 13px;
+  color: var(--text-2);
+  margin-bottom: 16px;
+  line-height: 1.3;
+  min-height: 32px;
+}
+.team-card-stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.team-card-stat-label { font-family: 'JetBrains Mono', monospace; font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-3); }
+.team-card-stat-val { font-family: 'JetBrains Mono', monospace; font-size: 16px; font-weight: 700; color: var(--text); margin-top: 2px; }
+
+/* ============== TEAM DETAIL ============== */
+.detail-hero {
+  background: linear-gradient(135deg, var(--team-color, var(--accent)) 0%, transparent 100%);
+  border-radius: 16px;
+  padding: 36px 40px;
+  margin-bottom: 28px;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+.detail-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(135deg, var(--surface) 60%, transparent 100%);
+}
+.detail-hero-content { position: relative; z-index: 1; }
+.detail-eyebrow {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  margin-bottom: 12px;
+}
+.detail-title {
+  font-family: 'Bricolage Grotesque';
+  font-weight: 800;
+  font-size: clamp(32px, 4vw, 56px);
+  letter-spacing: -0.04em;
+  line-height: 1;
+  margin-bottom: 8px;
+  font-variation-settings: 'opsz' 96, 'wdth' 95;
+}
+.detail-meta {
+  color: var(--text-2);
+  font-size: 14px;
+  margin-bottom: 24px;
+}
+.detail-stats {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  gap: 32px;
+}
+@media (max-width: 700px) { .detail-stats { grid-template-columns: repeat(2, 1fr); gap: 16px; } }
+.detail-stat-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--text-3);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+.detail-stat-val {
+  font-family: 'Bricolage Grotesque';
+  font-weight: 800;
+  font-size: 32px;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+.detail-stat-val.team-color { color: var(--team-color); }
+
+/* ============== LEADERBOARDS ============== */
+.lb-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 28px; }
+@media (max-width: 800px) { .lb-grid { grid-template-columns: 1fr; } }
+.lb-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 22px;
+}
+.lb-card h3 { font-size: 14.5px; font-weight: 600; margin-bottom: 4px; }
+.lb-card .lb-sub { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--text-3); letter-spacing: 0.05em; margin-bottom: 18px; text-transform: uppercase; }
+.lb-row {
+  display: grid;
+  grid-template-columns: 22px 1fr auto auto;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+  align-items: baseline;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.lb-row:hover { color: var(--accent); }
+.lb-row:last-child { border-bottom: none; }
+.lb-rank { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--text-3); }
+.lb-rank.top { color: var(--accent-2); font-weight: 700; }
+.lb-name { font-size: 14px; font-weight: 500; }
+.lb-stat-1 { font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 700; color: var(--text); }
+.lb-stat-2 { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text-3); }
+
+/* ============== H2H ============== */
+.h2h-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+.h2h-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  position: relative;
+}
+.h2h-card-team { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 13px; font-weight: 600; }
+.h2h-card-dot { width: 8px; height: 8px; border-radius: 50%; }
+.h2h-numbers { display: flex; justify-content: space-between; align-items: baseline; }
+.h2h-record { font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 700; color: var(--text); }
+.h2h-pct { font-family: 'JetBrains Mono', monospace; font-size: 13px; }
+
+/* ============== PLAYER LIST ============== */
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 20px;
+  background: var(--surface);
+  padding: 4px;
+  border-radius: 10px;
+  width: fit-content;
+  border: 1px solid var(--border);
+}
+.tab-btn {
+  background: none;
+  border: none;
+  color: var(--text-2);
+  padding: 8px 18px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  transition: all 0.15s;
+}
+.tab-btn:hover { color: var(--text); }
+.tab-btn.active { background: var(--accent); color: white; }
+
+.player-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+.player-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  transition: all 0.2s;
+}
+.player-card:hover { border-color: var(--border-bright); transform: translateX(2px); }
+.player-avatar {
+  width: 44px; height: 44px;
+  border-radius: 50%;
+  display: grid; place-items: center;
+  font-family: 'Bricolage Grotesque';
+  font-weight: 800;
+  font-size: 14px;
+  color: white;
+  letter-spacing: -0.02em;
+  flex-shrink: 0;
+}
+.player-card-info { flex: 1; min-width: 0; }
+.player-card-name { font-weight: 600; font-size: 14px; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.player-card-stat { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text-3); }
+.player-card-rank {
+  font-family: 'Instrument Serif', serif;
+  font-style: italic;
+  font-size: 28px;
+  color: var(--text-3);
+  opacity: 0.4;
+  flex-shrink: 0;
+}
+
+/* ============== PLAYER DETAIL ============== */
+.player-detail-hero {
+  background: linear-gradient(135deg, var(--surface) 0%, var(--bg-2) 100%);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 36px 40px;
+  margin-bottom: 28px;
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  flex-wrap: wrap;
+}
+.player-detail-hero .player-avatar { width: 88px; height: 88px; font-size: 28px; }
+.player-detail-hero h1 {
+  font-family: 'Bricolage Grotesque';
+  font-weight: 800;
+  font-size: clamp(36px, 4vw, 56px);
+  letter-spacing: -0.04em;
+  line-height: 1;
+  margin-bottom: 6px;
+  font-variation-settings: 'opsz' 96, 'wdth' 95;
+}
+.player-type-badge {
+  display: inline-block;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  background: var(--surface-2);
+  color: var(--text-2);
+  padding: 4px 10px;
+  border-radius: 100px;
+  margin-bottom: 12px;
+}
+
+/* ============== VENUE LIST ============== */
+.venue-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+}
+.venue-card-pro {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 22px;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.2s;
+}
+.venue-card-pro:hover { border-color: var(--border-bright); transform: translateY(-2px); }
+.venue-rank {
+  font-family: 'Instrument Serif', serif;
+  font-style: italic;
+  font-size: 56px;
+  color: var(--text-3);
+  opacity: 0.25;
+  position: absolute;
+  top: 8px; right: 16px;
+  line-height: 1;
+}
+.venue-name {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 16px;
+  line-height: 1.3;
+  max-width: 80%;
+  min-height: 36px;
+}
+.venue-stats {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.venue-stat-block { }
+.venue-stat-block .l { font-family: 'JetBrains Mono', monospace; font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-3); }
+.venue-stat-block .v { font-family: 'JetBrains Mono', monospace; font-size: 18px; font-weight: 700; color: var(--accent-2); margin-top: 2px; }
+
+/* ============== CAP ROW ============== */
+.cap-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 28px; }
+@media (max-width: 800px) { .cap-row { grid-template-columns: 1fr; } }
+.cap-card {
+  border-radius: 14px;
+  padding: 20px;
+  position: relative;
+  overflow: hidden;
+  color: white;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+.cap-card:hover { transform: translateY(-2px); }
+.cap-orange { background: var(--orange-cap); }
+.cap-purple { background: var(--purple-cap); }
+.cap-silver { background: var(--silver-cap); }
+.cap-card::before { content: ''; position: absolute; top: -40px; right: -40px; width: 160px; height: 160px; background: rgba(255,255,255,0.08); border-radius: 50%; }
+.cap-card::after { content: ''; position: absolute; bottom: -30px; left: -30px; width: 100px; height: 100px; background: rgba(0,0,0,0.15); border-radius: 50%; }
+.cap-label { font-family: 'JetBrains Mono', monospace; font-size: 9px; letter-spacing: 0.15em; text-transform: uppercase; opacity: 0.9; margin-bottom: 8px; position: relative; z-index: 1; }
+.cap-name { font-family: 'Bricolage Grotesque'; font-weight: 800; font-size: 22px; letter-spacing: -0.02em; line-height: 1.05; margin-bottom: 10px; position: relative; z-index: 1; text-transform: uppercase; font-variation-settings: 'wdth' 90; }
+.cap-stat { font-family: 'Bricolage Grotesque'; font-weight: 800; font-size: 32px; line-height: 1; letter-spacing: -0.03em; position: relative; z-index: 1; display: flex; align-items: baseline; gap: 8px; }
+.cap-stat-label { font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 500; letter-spacing: 0.1em; opacity: 0.85; text-transform: uppercase; }
+
+/* ============== ABOUT ============== */
+.about-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 32px;
+  margin-bottom: 20px;
+}
+.about-card h3 { font-size: 18px; margin-bottom: 12px; }
+.about-card p { color: var(--text-2); font-size: 14.5px; margin-bottom: 12px; line-height: 1.6; }
+.about-card ul { list-style: none; padding: 0; }
+.about-card li { padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 14px; color: var(--text-2); display: flex; justify-content: space-between; }
+.about-card li:last-child { border-bottom: none; }
+.about-card li strong { color: var(--text); font-weight: 600; }
+.about-card code { background: var(--bg-2); padding: 2px 6px; border-radius: 4px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--accent-2); }
+
+/* utility */
+.fade-in { animation: fadeUp 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.fade-in.d1 { animation-delay: 0.06s; }
+.fade-in.d2 { animation-delay: 0.12s; }
+.fade-in.d3 { animation-delay: 0.18s; }
+.fade-in.d4 { animation-delay: 0.24s; }
+/* ============================================================
+   v4 ADDITIONS — 3D effects, image hero, animations, particles
+   ============================================================ */
+
+/* Floating particles */
+.particles {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+}
+.particle {
+  position: absolute;
+  width: 2px; height: 2px;
+  background: rgba(255, 59, 65, 0.5);
+  border-radius: 50%;
+  bottom: -10px;
+  animation: floatUp linear infinite;
+  box-shadow: 0 0 6px rgba(255, 59, 65, 0.6);
+}
+.particle.gold { background: rgba(255, 182, 72, 0.4); box-shadow: 0 0 6px rgba(255, 182, 72, 0.5); }
+.particle.blue { background: rgba(76, 201, 240, 0.4); box-shadow: 0 0 6px rgba(76, 201, 240, 0.5); }
+@keyframes floatUp {
+  from { transform: translateY(0) translateX(0); opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  to { transform: translateY(-100vh) translateX(20px); opacity: 0; }
+}
+
+/* Hero with image background */
+.hero-card.hero-with-img {
+  background:
+    linear-gradient(135deg, rgba(26,28,37,0.92) 0%, rgba(17,19,26,0.85) 100%),
+    url('images/floodlights.jpg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+.hero-card.hero-with-img::after {
+  content: '';
+  position: absolute;
+  bottom: 0; right: 0;
+  width: 50%; height: 100%;
+  background: linear-gradient(270deg, transparent 0%, rgba(26,28,37,0.95) 80%);
+  pointer-events: none;
+}
+.hero-card.hero-with-img .hero-meta,
+.hero-card.hero-with-img h1,
+.hero-card.hero-with-img .lede,
+.hero-card.hero-with-img .hero-cta { z-index: 2; }
+
+/* 3D rotating cricket ball — pure SVG with shading */
+.ball-container {
+  position: absolute;
+  top: 30px;
+  right: 50px;
+  width: 90px;
+  height: 90px;
+  z-index: 2;
+  perspective: 600px;
+  display: none;
+}
+@media (min-width: 700px) { .ball-container { display: block; } }
+.cricket-ball {
+  width: 100%;
+  height: 100%;
+  animation: ballSpin 8s linear infinite;
+  filter: drop-shadow(0 4px 12px rgba(255, 59, 65, 0.4));
+  transform-style: preserve-3d;
+}
+@keyframes ballSpin {
+  from { transform: rotateY(0deg) rotateZ(0deg); }
+  to { transform: rotateY(360deg) rotateZ(15deg); }
+}
+
+/* 3D card tilt — applied via JS */
+.tilt-card {
+  transition: transform 0.15s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.3s;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.tilt-card.tilting {
+  transition: none;
+}
+.tilt-card .tilt-inner {
+  transform: translateZ(0);
+  transition: transform 0.2s;
+}
+
+/* About page hero with pitch image */
+.about-hero {
+  background:
+    linear-gradient(135deg, rgba(26,28,37,0.85) 0%, rgba(17,19,26,0.7) 50%, rgba(26,28,37,0.95) 100%),
+    url('images/cricket-pitch.jpg');
+  background-size: cover;
+  background-position: center;
+  border-radius: 16px;
+  padding: 60px 40px;
+  margin-bottom: 28px;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  min-height: 240px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.about-hero h1 {
+  font-family: 'Bricolage Grotesque';
+  font-weight: 800;
+  font-size: clamp(36px, 5vw, 56px);
+  letter-spacing: -0.04em;
+  line-height: 1;
+  margin-bottom: 12px;
+  font-variation-settings: 'opsz' 96, 'wdth' 95;
+}
+.about-hero h1 em {
+  font-family: 'Instrument Serif', serif;
+  font-style: italic;
+  font-weight: 400;
+  color: var(--accent-2);
+}
+.about-hero p {
+  color: var(--text);
+  max-width: 600px;
+  font-size: 16px;
+  margin: 0;
+  opacity: 0.9;
+}
+.about-hero .eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--accent-2);
+  margin-bottom: 16px;
+}
+.about-hero .eyebrow::before {
+  content: '';
+  width: 6px; height: 6px;
+  background: var(--accent-2);
+  border-radius: 50%;
+  box-shadow: 0 0 8px var(--accent-2);
+}
+
+/* Animated count-up numbers */
+.kpi-val.counting { color: var(--accent); }
+
+/* Glowing border on hover for important cards */
+.team-card:hover, .player-card:hover, .venue-card-pro:hover {
+  box-shadow: 0 0 0 1px var(--team-color, var(--border-bright)),
+              0 12px 40px rgba(0,0,0,0.3),
+              0 0 30px rgba(255, 59, 65, 0.05);
+}
+
+/* Smooth page transition */
+.view { animation: viewIn 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes viewIn {
+  from { opacity: 0; transform: translateY(12px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Make all interactive cards feel deeper */
+.team-card, .player-card, .venue-card-pro, .tt-row, .lb-row, .hl-card, .cap-card {
+  transition: transform 0.2s, box-shadow 0.3s, background 0.2s;
+}
+
+/* Shimmer effect on hero gradient mesh */
+.hero-card::before {
+  background-image:
+    linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px);
+  background-size: 40px 40px;
+  animation: gridShift 30s linear infinite;
+}
+@keyframes gridShift {
+  from { background-position: 0 0; }
+  to { background-position: 40px 40px; }
+}
+
+/* Image credits footer */
+.img-credit {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--text-3);
+  margin-top: 16px;
+  letter-spacing: 0.05em;
+  opacity: 0.7;
+}
+.img-credit a { color: var(--text-2); text-decoration: none; }
+.img-credit a:hover { color: var(--accent); }
+
+/* Better focus states for keyboard nav */
+.nav-item:focus-visible, .tt-row:focus-visible, .team-card:focus-visible,
+.player-card:focus-visible, .venue-card-pro:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+</style>
+</head>
+<body>
+
+<div class="app">
+
+<!-- ========== SIDEBAR ========== -->
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-mark">IPL</div>
+    <div class="brand-text">.<em>decoded</em></div>
+  </div>
+
+  <nav class="nav" id="nav"></nav>
+
+  <div class="season-filter-wrap">
+    <div class="season-filter-label">Filter by Season</div>
+    <select class="season-select" id="season-select"></select>
+  </div>
+
+  <div class="sidebar-foot">
+    BUILT BY<br>
+    <a href="https://linkedin.com/in/ankit-gupta-data-analyst" target="_blank" rel="noopener">Ankit Gupta ↗</a><br>
+    <span style="color:var(--text-3); font-size:9px; margin-top:8px; display:inline-block;">DATA · 1,193 MATCHES</span>
+  </div>
+</aside>
+
+<!-- ========== MAIN ========== -->
+<main class="view" id="view"></main>
+
+</div>
+
+<script>
+const DATA = {"kpi_alltime":{"matches":1193,"balls":283678,"runs":382850,"sixes":14777,"fours":32866,"wickets":12937},"toss":{"winner_won_pct":50.8,"bat_first_win_pct":45.2,"field_first_win_pct":53.7,"field_decisions_pct":65.9},"seasons":{"2008":{"matches":58,"avg_score":161.0,"sixes":623,"fours":1703,"total_runs":17937,"wickets":605,"orange_cap":{"player":"SE Marsh","runs":616},"purple_cap":{"player":"Sohail Tanvir","wickets":22}},"2009":{"matches":57,"avg_score":150.3,"sixes":508,"fours":1321,"total_runs":16353,"wickets":622,"orange_cap":{"player":"ML Hayden","runs":572},"purple_cap":{"player":"RP Singh","wickets":23}},"2010":{"matches":60,"avg_score":164.8,"sixes":587,"fours":1709,"total_runs":18883,"wickets":632,"orange_cap":{"player":"SR Tendulkar","runs":618},"purple_cap":{"player":"PP Ojha","wickets":21}},"2011":{"matches":73,"avg_score":152.4,"sixes":639,"fours":1916,"total_runs":21154,"wickets":739,"orange_cap":{"player":"CH Gayle","runs":608},"purple_cap":{"player":"SL Malinga","wickets":28}},"2012":{"matches":74,"avg_score":157.5,"sixes":733,"fours":1911,"total_runs":22453,"wickets":773,"orange_cap":{"player":"CH Gayle","runs":733},"purple_cap":{"player":"M Morkel","wickets":25}},"2013":{"matches":76,"avg_score":155.9,"sixes":681,"fours":2054,"total_runs":22602,"wickets":833,"orange_cap":{"player":"MEK Hussey","runs":733},"purple_cap":{"player":"DJ Bravo","wickets":32}},"2014":{"matches":60,"avg_score":163.1,"sixes":715,"fours":1563,"total_runs":18931,"wickets":607,"orange_cap":{"player":"RV Uthappa","runs":660},"purple_cap":{"player":"MM Sharma","wickets":23}},"2015":{"matches":59,"avg_score":166.3,"sixes":692,"fours":1611,"total_runs":18353,"wickets":627,"orange_cap":{"player":"DA Warner","runs":562},"purple_cap":{"player":"DJ Bravo","wickets":26}},"2016":{"matches":60,"avg_score":162.6,"sixes":639,"fours":1633,"total_runs":18862,"wickets":592,"orange_cap":{"player":"V Kohli","runs":973},"purple_cap":{"player":"B Kumar","wickets":23}},"2017":{"matches":59,"avg_score":165.8,"sixes":706,"fours":1612,"total_runs":18786,"wickets":653,"orange_cap":{"player":"DA Warner","runs":641},"purple_cap":{"player":"B Kumar","wickets":26}},"2018":{"matches":60,"avg_score":172.5,"sixes":872,"fours":1652,"total_runs":19901,"wickets":664,"orange_cap":{"player":"KS Williamson","runs":735},"purple_cap":{"player":"AJ Tye","wickets":24}},"2019":{"matches":60,"avg_score":166.7,"sixes":786,"fours":1655,"total_runs":19434,"wickets":643,"orange_cap":{"player":"DA Warner","runs":692},"purple_cap":{"player":"Imran Tahir","wickets":26}},"2020":{"matches":60,"avg_score":169.5,"sixes":736,"fours":1589,"total_runs":19416,"wickets":632,"orange_cap":{"player":"KL Rahul","runs":676},"purple_cap":{"player":"K Rabada","wickets":32}},"2021":{"matches":60,"avg_score":159.3,"sixes":687,"fours":1551,"total_runs":18637,"wickets":671,"orange_cap":{"player":"RD Gaikwad","runs":635},"purple_cap":{"player":"HV Patel","wickets":32}},"2022":{"matches":74,"avg_score":171.1,"sixes":1062,"fours":2020,"total_runs":24395,"wickets":851,"orange_cap":{"player":"JC Buttler","runs":863},"purple_cap":{"player":"YS Chahal","wickets":27}},"2023":{"matches":74,"avg_score":182.7,"sixes":1124,"fours":2175,"total_runs":25688,"wickets":861,"orange_cap":{"player":"Shubman Gill","runs":890},"purple_cap":{"player":"Mohammed Shami","wickets":28}},"2024":{"matches":71,"avg_score":189.6,"sixes":1261,"fours":2175,"total_runs":25971,"wickets":831,"orange_cap":{"player":"V Kohli","runs":741},"purple_cap":{"player":"HV Patel","wickets":24}},"2025":{"matches":74,"avg_score":188.8,"sixes":1302,"fours":2263,"total_runs":26527,"wickets":834,"orange_cap":{"player":"B Sai Sudharsan","runs":759},"purple_cap":{"player":"M Prasidh Krishna","wickets":25}},"2026":{"matches":24,"avg_score":184.0,"sixes":424,"fours":753,"total_runs":8567,"wickets":267,"orange_cap":{"player":"V Kohli","runs":228},"purple_cap":{"player":"A Kamboj","wickets":10}}},"season_detail":{"2008":{"top_batters":[{"name":"SE Marsh","runs":616},{"name":"G Gambhir","runs":534},{"name":"ST Jayasuriya","runs":514},{"name":"SR Watson","runs":472},{"name":"GC Smith","runs":441}],"top_bowlers":[{"name":"Sohail Tanvir","wickets":22},{"name":"S Sreesanth","wickets":19},{"name":"SK Warne","wickets":19},{"name":"JA Morkel","wickets":17},{"name":"MS Gony","wickets":17}],"standings":[{"team":"Rajasthan Royals","short":"RR","color":"#EA1A85","played":16,"won":13,"win_pct":81.2},{"team":"Punjab Kings","short":"PBKS","color":"#DD1F2D","played":15,"won":10,"win_pct":66.7},{"team":"Chennai Super Kings","short":"CSK","color":"#FFFF3C","played":16,"won":9,"win_pct":56.2},{"team":"Delhi Capitals","short":"DC","color":"#17479E","played":14,"won":7,"win_pct":50.0},{"team":"Mumbai Indians","short":"MI","color":"#004BA0","played":14,"won":7,"win_pct":50.0},{"team":"Kolkata Knight Riders","short":"KKR","color":"#3A225D","played":13,"won":6,"win_pct":46.2},{"team":"Royal Challengers Bengaluru","short":"RCB","color":"#EC1C24","played":14,"won":4,"win_pct":28.6},{"team":"Deccan Chargers","short":"DCH","color":"#2C3E94","played":14,"won":2,"win_pct":14.3}]},"2009":{"top_batters":[{"name":"ML Hayden","runs":572},{"name":"AC Gilchrist","runs":495},{"name":"AB de Villiers","runs":465},{"name":"SK Raina","runs":434},{"name":"TM Dilshan","runs":418}],"top_bowlers":[{"name":"RP Singh","wickets":23},{"name":"A Kumble","wickets":21},{"name":"A Nehra","wickets":19},{"name":"PP Ojha","wickets":18},{"name":"SL Malinga","wickets":18}],"standings":[{"team":"Delhi Capitals","short":"DC","color":"#17479E","played":15,"won":10,"win_pct":66.7},{"team":"Chennai Super Kings","short":"CSK","color":"#FFFF3C","played":14,"won":8,"win_pct":57.1},{"team":"Royal Challengers Bengaluru","short":"RCB","color":"#EC1C24","played":16,"won":9,"win_pct":56.2},{"team":"Deccan Chargers","short":"DCH","color":"#2C3E94","played":16,"won":9,"win_pct":56.2},{"team":"Punjab Kings","short":"PBKS","color":"#DD1F2D","played":14,"won":7,"win_pct":50.0},{"team":"Mumbai Indians","short":"MI","color":"#004BA0","played":13,"won":5,"win_pct":38.5},{"team":"Rajasthan Royals","short":"RR","color":"#EA1A85","played":13,"won":5,"win_pct":38.5},{"team":"Kolkata Knight Riders","short":"KKR","color":"#3A225D","played":13,"won":3,"win_pct":23.1}]},"2010":{"top_batters":[{"name":"SR Tendulkar","runs":618},{"name":"JH Kallis","runs":572},{"name":"SK Raina","runs":528},{"name":"SC Ganguly","runs":493},{"name":"M Vijay","runs":458}],"top_bowlers":[{"name":"PP Ojha","wickets":21},{"name":"A Kumble","wickets":17},{"name":"Harbhajan Singh","wickets":17},{"name":"A Mishra","wickets":17},{"name":"M Muralitharan","wickets":16}],"standings":[{"team":"Mumbai Indians","short":"MI","color":"#004BA0","played":16,"won":11,"win_pct":68.8},{"team":"Chennai Super Kings","short":"CSK","color":"#FFFF3C","played":16,"won":9,"win_pct":56.2},{"team":"Deccan Chargers","short":"DCH","color":"#2C3E94","played":16,"won":8,"win_pct":50.0},{"team":"Royal Challengers Bengaluru","short":"RCB","color":"#EC1C24","played":16,"won":8,"win_pct":50.0},{"team":"Kolkata Knight Riders","short":"KKR","color":"#3A225D","played":14,"won":7,"win_pct":50.0},{"team":"Delhi Capitals","short":"DC","color":"#17479E","played":14,"won":7,"win_pct":50.0},{"team":"Rajasthan Royals","short":"RR","color":"#EA1A85","played":14,"won":6,"win_pct":42.9},{"team":"Punjab Kings","short":"PBKS","color":"#DD1F2D","played":14,"won":3,"win_pct":21.4}]},"2011":{"top_batters":[{"name":"CH Gayle","runs":608},{"name":"V Kohli","runs":557},{"name":"SR Tendulkar","runs":553},{"name":"SE Marsh","runs":504},{"name":"MEK Hussey","runs":492}],"top_bowlers":[{"name":"SL Malinga","wickets":28},{"name":"MM Patel","wickets":22},{"name":"S Aravind","wickets":21},{"name":"R Ashwin","wickets":20},{"name":"A Mishra","wickets":19}],"standings":[{"team":"Chennai Super Kings","short":"CSK","color":"#FFFF3C","played":16,"won":11,"win_pct":68.8},{"team":"Royal Challengers Bengaluru","short":"RCB","color":"#EC1C24","played":16,"won":10,"win_pct":62.5},{"team":"Mumbai Indians","short":"MI","color":"#004BA0","played":16,"won":10,"win_pct":62.5},{"team":"Kolkata Knight Riders","short":"KKR","color":"#3A225D","played":15,"won":8,"win_pct":53.3},{"team":"Punjab Kings","short":"PBKS","color":"#DD1F2D","played":14,"won":7,"win_pct":50.0},{"team":"Rajasthan Royals","short":"RR","color":"#EA1A85","played":13,"won":6,"win_pct":46.2},{"team":"Deccan Chargers","short":"DCH","color":"#2C3E94","played":14,"won":6,"win_pct":42.9},{"team":"Kochi Tuskers Kerala","short":"KTK","color":"#800080","played":14,"won":6,"win_pct":42.9},{"team":"Pune Warriors","short":"PW","color":"#4B0082","played":13,"won":4,"win_pct":30.8},{"team":"Delhi Capitals","short":"DC","color":"#17479E","played":14,"won":4,"win_pct":28.6}]},"2012":{"top_batters":[{"name":"CH Gayle","runs":733},{"name":"G Gambhir","runs":590},{"name":"S Dhawan","runs":569},{"name":"AM Rahane","runs":560},{"name":"V Sehwag","runs":495}],"top_bowlers":[{"name":"M Morkel","wickets":25},{"name":"SP Narine","wickets":24},{"name":"SL Malinga","wickets":22},{"name":"R Vinay Kumar","wickets":19},{"name":"UT Yadav","wickets":19}],"standings":[{"team":"Kolkata Knight Riders","short":"KKR","color":"#3A225D","played":17,"won":12,"win_pct":70.6},{"team":"Delhi Capitals","short":"DC","color":"#17479E","played":18,"won":11,"win_pct":61.1},{"team":"Mumbai Indians","short":"MI","color":"#004BA0","played":17,"won":10,"win_pct":58.8},{"team":"Chennai Super Kings","short":"CSK","color":"#FFFF3C","played":18,"won":10,"win_pct":55.6},{"team":"Royal Challengers Bengaluru","short":"RCB","color":"#EC1C24","played":15,"won":8,"win_pct":53.3},{"team":"Punjab Kings","short":"PBKS","color":"#DD1F2D","played":16,"won":8,"win_pct":50.0},{"team":"Rajasthan Royals","short":"RR","color":"#EA1A85","played":16,"won":7,"win_pct":43.8},{"team":"Deccan Chargers","short":"DCH","color":"#2C3E94","played":15,"won":4,"win_pct":26.7},{"team":"Pune Warriors","short":"PW","color":"#4B0082","played":16,"won":4,"win_pct":25.0}]},"2013":{"top_batters":[{"name":"MEK Hussey","runs":733},{"name":"CH Gayle","runs":720},{"name":"V Kohli","runs":639},{"name":"SK Raina","runs":548},{"name":"SR Watson","runs":543}],"top_bowlers":[{"name":"DJ Bravo","wickets":32},{"name":"JP Faulkner","wickets":28},{"name":"Harbhajan Singh","wickets":24},{"name":"MG Johnson","wickets":24},{"name":"R Vinay Kumar","wickets":23}],"standings":[{"team":"Mumbai Indians","short":"MI","color":"#004BA0","played":19,"won":13,"win_pct":68.4},{"team":"Chennai Super Kings","short":"CSK","color":"#FFFF3C","played":18,"won":12,"win_pct":66.7},{"team":"Rajasthan Royals","short":"RR","color":"#EA1A85","played":18,"won":11,"win_pct":61.1},{"team":"Sunrisers Hyderabad","short":"SRH","color":"#FF822A","played":17,"won":9,"win_pct":52.9},{"team":"Royal Challengers Bengaluru","short":"RCB","color":"#EC1C24","played":16,"won":8,"win_pct":50.0},{"team":"Punjab Kings","short":"PBKS","color":"#DD1F2D","played":16,"won":8,"win_pct":50.0},{"team":"Kolkata Knight Riders","short":"KKR","color":"#3A225D","played":16,"won":6,"win_pct":37.5},{"team":"Pune Warriors","short":"PW","color":"#4B0082","played":16,"won":4,"win_pct":25.0},{"team":"Delhi Capitals","short":"DC","color":"#17479E","played":16,"won":3,"win_pct":18.8}]},"2014":{"top_batters":[{"name":"RV Uthappa","runs":660},{"name":"DR Smith","runs":566},{"name":"GJ Maxwell","runs":552},{"name":"DA Warner","runs":528},{"name":"SK Raina","runs":523}],"top_bowlers":[{"name":"MM Sharma","wickets":23},{"name":"SP Narine","wickets":21},{"name":"B Kumar","wickets":20},{"name":"RA Jadeja","wickets":19},{"name":"Sandeep Sharma","wickets":18}],"standings":[{"team":"Punjab Kings","short":"PBKS","color":"#DD1F2D","played":17,"won":12,"win_pct":70.6},{"team":"Kolkata Knight Riders","short":"KKR","color":"#3A225D","played":16,"won":11,"win_pct":68.8},{"team":"Chennai Super Kings","short":"CSK","color":"#FFFF3C","played":16,"won":10,"win_pct":62.5},{"team":"Mumbai Indians","short":"MI","color":"#004BA0","played":15,"won":7,"win_pct":46.7},{"team":"Sunrisers Hyderabad","short":"SRH","color":"#FF822A","played":14,"won":6,"win_pct":42.9},{"team":"Rajasthan Royals","short":"RR","color":"#EA1A85","played":14,"won":6,"win_pct":42.9},{"team":"Royal Challengers Bengaluru","short":"RCB","color":"#EC1C24","played":14,"won":5,"win_pct":35.7},{"team":"Delhi Capitals","short":"DC","color":"#17479E","played":14,"won":2,"win_pct":14.3}]},"2015":{"top_batters":[{"name":"DA Warner","runs":562},{"name":"LMP Simmons","runs":540},{"name":"AM Rahane","runs":540},{"name":"AB de Villiers","runs":513},{"name":"V Kohli","runs":505}],"top_bowlers":[{"name":"DJ Bravo","wickets":26},{"name":"SL Malinga","wickets":24},{"name":"YS Chahal","wickets":23},{"name":"A Nehra","wickets":22},{"name":"MA Starc","wickets":20}],"standings":[{"team":"Mumbai Indians","short":"MI","color":"#004BA0","played":16,"won":10,"win_pct":62.5},{"team":"Chennai Super Kings","short":"CSK","color":"#FFFF3C","played":17,"won":10,"win_pct":58.8},{"team":"Kolkata Knight Riders","short":"KKR","color":"#3A225D","played":13,"won":7,"win_pct":53.8},{"team":"Rajasthan Royals","short":"RR","color":"#EA1A85","played":13,"won":7,"win_pct":53.8},{"team":"Royal Challengers Bengaluru","short":"RCB","color":"#EC1C24","played":16,"won":8,"win_pct":50.0},{"team":"Sunrisers Hyderabad","short":"SRH","color":"#FF822A","played":14,"won":7,"win_pct":50.0},{"team":"Delhi Capitals","short":"DC","color":"#17479E","played":14,"won":5,"win_pct":35.7},{"team":"Punjab Kings","short":"PBKS","color":"#DD1F2D","played":14,"won":2,"win_pct":14.3}]},"2016":{"top_batters":[{"name":"V Kohli","runs":973},{"name":"DA Warner","runs":848},{"name":"AB de Villiers","runs":687},{"name":"S Dhawan","runs":501},{"name":"G Gambhir","runs":501}],"top_bowlers":[{"name":"B Kumar","wickets":23},{"name":"YS Chahal","wickets":21},{"name":"SR Watson","wickets":20},{"name":"DS Kulkarni","wickets":18},{"name":"DJ Bravo","wickets":17}],"standings":[{"team":"Sunrisers Hyderabad","short":"SRH","color":"#FF822A","played":17,"won":11,"win_pct":64.7},{"team":"Gujarat Lions","short":"GL","color":"#E04F16","played":16,"won":9,"win_pct":56.2},{"team":"Royal Challengers Bengaluru","short":"RCB","color":"#EC1C24","played":16,"won":9,"win_pct":56.2},{"team":"Kolkata Knight Riders","short":"KKR","color":"#3A225D","played":15,"won":8,"win_pct":53.3},{"team":"Mumbai Indians","short":"MI","color":"#004BA0","played":14,"won":7,"win_pct":50.0},{"team":"Delhi Capitals","short":"DC","color":"#17479E","played":14,"won":7,"win_pct":50.0},{"team":"Rising Pune Supergiants","short":"RPS","color":"#B9006E","played":14,"won":5,"win_pct":35.7},{"team":"Punjab Kings","short":"PBKS","color":"#DD1F2D","played":14,"won":4,"win_pct":28.6}]},"2017":{"top_batters":[{"name":"DA Warner","runs":641},{"name":"G Gambhir","runs":498},{"name":"S Dhawan","runs":479},{"name":"SPD Smith","runs":472},{"name":"SK Raina","runs":442}],"top_bowlers":[{"name":"B Kumar","wickets":26},{"name":"JD Unadkat","wickets":24},{"name":"JJ Bumrah","wickets":20},{"name":"MJ McClenaghan","wickets":19},{"name":"Imran Tahir","wickets":18}],"standings":[{"team":"Mumbai Indians","short":"MI","color":"#004BA0","played":17,"won":11,"win_pct":64.7},{"team":"Rising Pune Supergiants","short":"RPS","color":"#B9006E","played":16,"won":10,"win_pct":62.5},{"team":"Sunrisers Hyderabad","short":"SRH","color":"#FF822A","played":14,"won":8,"win_pct":57.1},{"team":"Kolkata Knight Riders","short":"KKR","color":"#3A225D","played":16,"won":9,"win_pct":56.2},{"team":"Punjab Kings","short":"PBKS","color":"#DD1F2D","played":14,"won":7,"win_pct":50.0},{"team":"Delhi Capitals","short":"DC","color":"#17479E","played":14,"won":6,"win_pct":42.9},{"team":"Gujarat Lions","short":"GL","color":"#E04F16","played":14,"won":4,"win_pct":28.6},{"team":"Royal Challengers Bengaluru","short":"RCB","color":"#EC1C24","played":13,"won":3,"win_pct":23.1}]},"2018":{"top_batters":[{"name":"KS Williamson","runs":735},{"name":"RR Pant","runs":684},{"name":"KL Rahul","runs":659},{"name":"AT Rayudu","runs":602},{"name":"SR Watson","runs":555}],"top_bowlers":[{"name":"AJ Tye","wickets":24},{"name":"S Kaul","wickets":21},{"name":"Rashid Khan","wickets":21},{"name":"UT Yadav","wickets":20},{"name":"HH Pandya","wickets":18}],"standings":[{"team":"Chennai Super Kings","short":"CSK","color":"#FFFF3C","played":16,"won":11,"win_pct":68.8},{"team":"Sunrisers Hyderabad","short":"SRH","color":"#FF822A","played":17,"won":10,"win_pct":58.8},{"team":"Kolkata Knight Riders","short":"KKR","color":"#3A225D","played":16,"won":9,"win_pct":56.2},{"team":"Rajasthan Royals","short":"RR","color":"#EA1A85","played":15,"won":7,"win_pct":46.7},{"team":"Mumbai Indians","short":"MI","color":"#004BA0","played":14,"won":6,"win_pct":42.9},{"team":"Punjab Kings","short":"PBKS","color":"#DD1F2D","played":14,"won":6,"win_pct":42.9},{"team":"Royal Challengers Bengaluru","short":"RCB","color":"#EC1C24","played":14,"won":6,"win_pct":42.9},{"team":"Delhi Capitals","short":"DC","color":"#17479E","played":14,"won":5,"win_pct":35.7}]},"2019":{"top_batters":[{"name":"DA Warner","runs":692},{"name":"KL Rahul","runs":593},{"name":"Q de Kock","runs":529},{"name":"S Dhawan","runs":521},{"name":"AD Russell","runs":514}],"top_bowlers":[{"name":"Imran Tahir","wickets":26},{"name":"K Rabada","wickets":26},{"name":"DL Chahar","wickets":22},{"name":"KK Ahmed","wickets":20},{"name":"JJ Bumrah","wickets":20}],"standings":[{"team":"Mumbai Indians","short":"MI","color":"#004BA0","played":16,"won":10,"win_pct":62.5},{"team":"Chennai Super Kings","short":"CSK","color":"#FFFF3C","played":17,"won":10,"win_pct":58.8},{"team":"Delhi Capitals","short":"DC","color":"#17479E","played":16,"won":9,"win_pct":56.2},{"team":"Kolkata Knight Riders","short":"KKR","color":"#3A225D","played":14,"won":6,"win_pct":42.9},{"team":"Punjab Kings","short":"PBKS","color":"#DD1F2D","played":14,"won":6,"win_pct":42.9},{"team":"Sunrisers Hyderabad","short":"SRH","color":"#FF822A","played":15,"won":6,"win_pct":40.0},{"team":"Royal Challengers Bengaluru","short":"RCB","color":"#EC1C24","played":14,"won":5,"win_pct":35.7},{"team":"Rajasthan Royals","short":"RR","color":"#EA1A85","played":14,"won":5,"win_pct":35.7}]},"2020":{"top_batters":[{"name":"KL Rahul","runs":676},{"name":"S Dhawan","runs":618},{"name":"DA Warner","runs":548},{"name":"SS Iyer","runs":519},{"name":"Ishan Kishan","runs":516}],"top_bowlers":[{"name":"K Rabada","wickets":32},{"name":"JJ Bumrah","wickets":29},{"name":"TA Boult","wickets":25},{"name":"A Nortje","wickets":22},{"name":"YS Chahal","wickets":21}],"standings":[{"team":"Mumbai Indians","short":"MI","color":"#004BA0","played":16,"won":11,"win_pct":68.8},{"team":"Sunrisers Hyderabad","short":"SRH","color":"#FF822A","played":16,"won":8,"win_pct":50.0},{"team":"Delhi Capitals","short":"DC","color":"#17479E","played":17,"won":8,"win_pct":47.1},{"team":"Chennai Super Kings","short":"CSK","color":"#FFFF3C","played":14,"won":6,"win_pct":42.9},{"team":"Rajasthan Royals","short":"RR","color":"#EA1A85","played":14,"won":6,"win_pct":42.9},{"team":"Kolkata Knight Riders","short":"KKR","color":"#3A225D","played":14,"won":6,"win_pct":42.9},{"team":"Royal Challengers Bengaluru","short":"RCB","color":"#EC1C24","played":15,"won":6,"win_pct":40.0},{"team":"Punjab Kings","short":"PBKS","color":"#DD1F2D","played":14,"won":5,"win_pct":35.7}]},"2021":{"top_batters":[{"name":"RD Gaikwad","runs":635},{"name":"F du Plessis","runs":633},{"name":"KL Rahul","runs":626},{"name":"S Dhawan","runs":587},{"name":"GJ Maxwell","runs":513}],"top_bowlers":[{"name":"HV Patel","wickets":32},{"name":"Avesh Khan","wickets":24},{"name":"SN Thakur","wickets":21},{"name":"JJ Bumrah","wickets":21},{"name":"Mohammed Shami","wickets":19}],"standings":[{"team":"Chennai Super Kings","short":"CSK","color":"#FFFF3C","played":16,"won":11,"win_pct":68.8},{"team":"Royal Challengers Bengaluru","short":"RCB","color":"#EC1C24","played":15,"won":9,"win_pct":60.0},{"team":"Delhi Capitals","short":"DC","color":"#17479E","played":16,"won":9,"win_pct":56.2},{"team":"Kolkata Knight Riders","short":"KKR","color":"#3A225D","played":17,"won":9,"win_pct":52.9},{"team":"Mumbai Indians","short":"MI","color":"#004BA0","played":14,"won":7,"win_pct":50.0},{"team":"Punjab Kings","short":"PBKS","color":"#DD1F2D","played":14,"won":6,"win_pct":42.9},{"team":"Rajasthan Royals","short":"RR","color":"#EA1A85","played":14,"won":5,"win_pct":35.7},{"team":"Sunrisers Hyderabad","short":"SRH","color":"#FF822A","played":14,"won":3,"win_pct":21.4}]},"2022":{"top_batters":[{"name":"JC Buttler","runs":863},{"name":"KL Rahul","runs":616},{"name":"Q de Kock","runs":508},{"name":"HH Pandya","runs":487},{"name":"Shubman Gill","runs":483}],"top_bowlers":[{"name":"YS Chahal","wickets":27},{"name":"PWH de Silva","wickets":26},{"name":"K Rabada","wickets":23},{"name":"Umran Malik","wickets":22},{"name":"Kuldeep Yadav","wickets":21}],"standings":[{"team":"Gujarat Titans","short":"GT","color":"#1B2133","played":16,"won":12,"win_pct":75.0},{"team":"Lucknow Super Giants","short":"LSG","color":"#3496FE","played":15,"won":9,"win_pct":60.0},{"team":"Rajasthan Royals","short":"RR","color":"#EA1A85","played":17,"won":10,"win_pct":58.8},{"team":"Royal Challengers Bengaluru","short":"RCB","color":"#EC1C24","played":16,"won":9,"win_pct":56.2},{"team":"Delhi Capitals","short":"DC","color":"#17479E","played":14,"won":7,"win_pct":50.0},{"team":"Punjab Kings","short":"PBKS","color":"#DD1F2D","played":14,"won":7,"win_pct":50.0},{"team":"Kolkata Knight Riders","short":"KKR","color":"#3A225D","played":14,"won":6,"win_pct":42.9},{"team":"Sunrisers Hyderabad","short":"SRH","color":"#FF822A","played":14,"won":6,"win_pct":42.9},{"team":"Chennai Super Kings","short":"CSK","color":"#FFFF3C","played":14,"won":4,"win_pct":28.6},{"team":"Mumbai Indians","short":"MI","color":"#004BA0","played":14,"won":4,"win_pct":28.6}]},"2023":{"top_batters":[{"name":"Shubman Gill","runs":890},{"name":"F du Plessis","runs":730},{"name":"DP Conway","runs":672},{"name":"V Kohli","runs":639},{"name":"YBK Jaiswal","runs":625}],"top_bowlers":[{"name":"Mohammed Shami","wickets":28},{"name":"MM Sharma","wickets":27},{"name":"Rashid Khan","wickets":27},{"name":"PP Chawla","wickets":22},{"name":"TU Deshpande","wickets":21}],"standings":[{"team":"Chennai Super Kings","short":"CSK","color":"#FFFF3C","played":15,"won":10,"win_pct":66.7},{"team":"Gujarat Titans","short":"GT","color":"#1B2133","played":17,"won":11,"win_pct":64.7},{"team":"Mumbai Indians","short":"MI","color":"#004BA0","played":16,"won":9,"win_pct":56.2},{"team":"Lucknow Super Giants","short":"LSG","color":"#3496FE","played":15,"won":8,"win_pct":53.3},{"team":"Rajasthan Royals","short":"RR","color":"#EA1A85","played":14,"won":7,"win_pct":50.0},{"team":"Royal Challengers Bengaluru","short":"RCB","color":"#EC1C24","played":14,"won":7,"win_pct":50.0},{"team":"Punjab Kings","short":"PBKS","color":"#DD1F2D","played":14,"won":6,"win_pct":42.9},{"team":"Kolkata Knight Riders","short":"KKR","color":"#3A225D","played":14,"won":6,"win_pct":42.9},{"team":"Delhi Capitals","short":"DC","color":"#17479E","played":14,"won":5,"win_pct":35.7},{"team":"Sunrisers Hyderabad","short":"SRH","color":"#FF822A","played":14,"won":4,"win_pct":28.6}]},"2024":{"top_batters":[{"name":"V Kohli","runs":741},{"name":"RD Gaikwad","runs":583},{"name":"R Parag","runs":573},{"name":"TM Head","runs":567},{"name":"SV Samson","runs":531}],"top_bowlers":[{"name":"HV Patel","wickets":24},{"name":"CV Varun","wickets":21},{"name":"Avesh Khan","wickets":20},{"name":"JJ Bumrah","wickets":20},{"name":"Harshit Rana","wickets":19}],"standings":[{"team":"Kolkata Knight Riders","short":"KKR","color":"#3A225D","played":14,"won":11,"win_pct":78.6},{"team":"Rajasthan Royals","short":"RR","color":"#EA1A85","played":15,"won":9,"win_pct":60.0},{"team":"Sunrisers Hyderabad","short":"SRH","color":"#FF822A","played":16,"won":9,"win_pct":56.2},{"team":"Chennai Super Kings","short":"CSK","color":"#FFFF3C","played":14,"won":7,"win_pct":50.0},{"team":"Delhi Capitals","short":"DC","color":"#17479E","played":14,"won":7,"win_pct":50.0},{"team":"Lucknow Super Giants","short":"LSG","color":"#3496FE","played":14,"won":7,"win_pct":50.0},{"team":"Royal Challengers Bengaluru","short":"RCB","color":"#EC1C24","played":15,"won":7,"win_pct":46.7},{"team":"Gujarat Titans","short":"GT","color":"#1B2133","played":12,"won":5,"win_pct":41.7},{"team":"Punjab Kings","short":"PBKS","color":"#DD1F2D","played":14,"won":5,"win_pct":35.7},{"team":"Mumbai Indians","short":"MI","color":"#004BA0","played":14,"won":4,"win_pct":28.6}]},"2025":{"top_batters":[{"name":"B Sai Sudharsan","runs":759},{"name":"SA Yadav","runs":717},{"name":"V Kohli","runs":657},{"name":"Shubman Gill","runs":650},{"name":"MR Marsh","runs":627}],"top_bowlers":[{"name":"M Prasidh Krishna","wickets":25},{"name":"Noor Ahmad","wickets":24},{"name":"TA Boult","wickets":22},{"name":"JR Hazlewood","wickets":22},{"name":"Arshdeep Singh","wickets":21}],"standings":[{"team":"Royal Challengers Bengaluru","short":"RCB","color":"#EC1C24","played":15,"won":11,"win_pct":73.3},{"team":"Gujarat Titans","short":"GT","color":"#1B2133","played":15,"won":9,"win_pct":60.0},{"team":"Mumbai Indians","short":"MI","color":"#004BA0","played":16,"won":9,"win_pct":56.2},{"team":"Punjab Kings","short":"PBKS","color":"#DD1F2D","played":18,"won":10,"win_pct":55.6},{"team":"Sunrisers Hyderabad","short":"SRH","color":"#FF822A","played":13,"won":6,"win_pct":46.2},{"team":"Lucknow Super Giants","short":"LSG","color":"#3496FE","played":14,"won":6,"win_pct":42.9},{"team":"Delhi Capitals","short":"DC","color":"#17479E","played":14,"won":6,"win_pct":42.9},{"team":"Kolkata Knight Riders","short":"KKR","color":"#3A225D","played":13,"won":5,"win_pct":38.5},{"team":"Rajasthan Royals","short":"RR","color":"#EA1A85","played":14,"won":4,"win_pct":28.6},{"team":"Chennai Super Kings","short":"CSK","color":"#FFFF3C","played":14,"won":4,"win_pct":28.6}]},"2026":{"top_batters":[{"name":"V Kohli","runs":228},{"name":"H Klaasen","runs":224},{"name":"RM Patidar","runs":222},{"name":"Ishan Kishan","runs":213},{"name":"P Simran Singh","runs":211}],"top_bowlers":[{"name":"A Kamboj","wickets":10},{"name":"M Prasidh Krishna","wickets":10},{"name":"Ravi Bishnoi","wickets":9},{"name":"Prince Yadav","wickets":9},{"name":"B Kumar","wickets":7}],"standings":[{"team":"Punjab Kings","short":"PBKS","color":"#DD1F2D","played":4,"won":4,"win_pct":100.0},{"team":"Royal Challengers Bengaluru","short":"RCB","color":"#EC1C24","played":5,"won":4,"win_pct":80.0},{"team":"Rajasthan Royals","short":"RR","color":"#EA1A85","played":5,"won":4,"win_pct":80.0},{"team":"Gujarat Titans","short":"GT","color":"#1B2133","played":4,"won":2,"win_pct":50.0},{"team":"Delhi Capitals","short":"DC","color":"#17479E","played":4,"won":2,"win_pct":50.0},{"team":"Sunrisers Hyderabad","short":"SRH","color":"#FF822A","played":5,"won":2,"win_pct":40.0},{"team":"Chennai Super Kings","short":"CSK","color":"#FFFF3C","played":5,"won":2,"win_pct":40.0},{"team":"Lucknow Super Giants","short":"LSG","color":"#3496FE","played":5,"won":2,"win_pct":40.0},{"team":"Mumbai Indians","short":"MI","color":"#004BA0","played":5,"won":1,"win_pct":20.0},{"team":"Kolkata Knight Riders","short":"KKR","color":"#3A225D","played":5,"won":0,"win_pct":0.0}]}},"teams":{"CSK":{"name":"Chennai Super Kings","short":"CSK","color":"#FFFF3C","played":256,"won":144,"win_pct":56.2,"yearly":[{"year":2008,"played":16,"won":9},{"year":2009,"played":14,"won":8},{"year":2010,"played":16,"won":9},{"year":2011,"played":16,"won":11},{"year":2012,"played":18,"won":10},{"year":2013,"played":18,"won":12},{"year":2014,"played":16,"won":10},{"year":2015,"played":17,"won":10},{"year":2018,"played":16,"won":11},{"year":2019,"played":17,"won":10},{"year":2020,"played":14,"won":6},{"year":2021,"played":16,"won":11},{"year":2022,"played":14,"won":4},{"year":2023,"played":15,"won":10},{"year":2024,"played":14,"won":7},{"year":2025,"played":14,"won":4},{"year":2026,"played":5,"won":2}],"top_batters":[{"name":"MS Dhoni","runs":4865,"sr":140.0},{"name":"SK Raina","runs":4695,"sr":137.7},{"name":"F du Plessis","runs":2721,"sr":131.7},{"name":"RD Gaikwad","runs":2565,"sr":137.1},{"name":"RA Jadeja","runs":2198,"sr":136.6}],"top_bowlers":[{"name":"RA Jadeja","wickets":143,"economy":7.64},{"name":"DJ Bravo","wickets":140,"economy":8.37},{"name":"R Ashwin","wickets":97,"economy":6.68},{"name":"DL Chahar","wickets":76,"economy":7.91},{"name":"JA Morkel","wickets":76,"economy":8.1}],"h2h":[{"team":"Mumbai Indians","short":"MI","color":"#004BA0","played":39,"won":18,"win_pct":46.2},{"team":"Royal Challengers Bengaluru","short":"RCB","color":"#EC1C24","played":35,"won":21,"win_pct":60.0},{"team":"Punjab Kings","short":"PBKS","color":"#DD1F2D","played":33,"won":16,"win_pct":48.5},{"team":"Kolkata Knight Riders","short":"KKR","color":"#3A225D","played":32,"won":21,"win_pct":65.6},{"team":"Delhi Capitals","short":"DC","color":"#17479E","played":32,"won":20,"win_pct":62.5},{"team":"Rajasthan Royals","short":"RR","color":"#EA1A85","played":32,"won":16,"win_pct":50.0},{"team":"Sunrisers Hyderabad","short":"SRH","color":"#FF822A","played":22,"won":15,"win_pct":68.2},{"team":"Deccan Chargers","short":"DCH","color":"#2C3E94","played":10,"won":6,"win_pct":60.0}]},"DCH":{"name":"Deccan Chargers","short":"DCH","color":"#2C3E94","played":75,"won":29,"win_pct":38.7,"yearly":[{"year":2008,"played":14,"won":2},{"year":2009,"played":16,"won":9},{"year":2010,"played":16,"won":8},{"year":2011,"played":14,"won":6},{"year":2012,"played":15,"won":4}],"top_batters":[{"name":"AC Gilchrist","runs":1220,"sr":148.6},{"name":"RG Sharma","runs":1170,"sr":132.5},{"name":"S Dhawan","runs":969,"sr":129.7},{"name":"A Symonds","runs":839,"sr":138.2},{"name":"HH Gibbs","runs":805,"sr":112.3}],"top_bowlers":[{"name":"PP Ojha","wickets":60,"economy":7.13},{"name":"RP Singh","wickets":51,"economy":8.03},{"name":"DW Steyn","wickets":32,"economy":6.34},{"name":"A Mishra","wickets":32,"economy":7.33},{"name":"RJ Harris","wickets":20,"economy":7.51}],"h2h":[{"team":"Delhi Capitals","short":"DC","color":"#17479E","played":11,"won":4,"win_pct":36.4},{"team":"Royal Challengers Bengaluru","short":"RCB","color":"#EC1C24","played":11,"won":6,"win_pct":54.5},{"team":"Mumbai Indians","short":"MI","color":"#004BA0","played":10,"won":4,"win_pct":40.0},{"team":"Punjab Kings","short":"PBKS","color":"#DD1F2D","played":10,"won":3,"win_pct":30.0},{"team":"Chennai Super Kings","short":"CSK","color":"#FFFF3C","played":10,"won":4,"win_pct":40.0},{"team":"Kolkata Knight Riders","short":"KKR","color":"#3A225D","played":9,"won":2,"win_pct":22.2},{"team":"Rajasthan Royals","short":"RR","color":"#EA1A85","played":9,"won":2,"win_pct":22.2}]},"RR":{"name":"Rajasthan Royals","short":"RR","color":"#EA1A85","played":239,"won":118,"win_pct":49.4,"yearly":[{"year":2008,"played":16,"won":13},{"year":2009,"played":13,"won":5},{"year":2010,"played":14,"won":6},{"year":2011,"played":13,"won":6},{"year":2012,"played":16,"won":7},{"year":2013,"played":18,"won":11},{"year":2014,"played":14,"won":6},{"year":2015,"played":13,"won":7},{"year":2018,"played":15,"won":7},{"year":2019,"played":14,"won":5},{"year":2020,"played":14,"won":6},{"year":2021,"played":14,"won":5},{"year":2022,"played":17,"won":10},{"year":2023,"played":14,"won":7},{"year":2024,"played":15,"won":9},{"year":2025,"played":14,"won":4},{"year":2026,"played":5,"won":4}],"top_batters":[{"name":"SV Samson","runs":4027,"sr":141.9},{"name":"JC Buttler","runs":3055,"sr":148.5},{"name":"AM Rahane","runs":2810,"sr":122.7},{"name":"SR Watson","runs":2378,"sr":142.1},{"name":"YBK Jaiswal","runs":2350,"sr":153.7}],"top_bowlers":[{"name":"YS Chahal","wickets":66,"economy":8.42},{"name":"SK Trivedi","wickets":65,"economy":7.59},{"name":"JC Archer","wickets":64,"economy":7.78},{"name":"SR Watson","wickets":61,"economy":7.5},{"name":"SK Warne","wickets":57,"economy":7.27}],"h2h":[{"team":"Royal Challengers Bengaluru","short":"RCB","color":"#EC1C24","played":34,"won":15,"win_pct":44.1},{"team":"Chennai Super Kings","short":"CSK","color":"#FFFF3C","played":32,"won":16,"win_pct":50.0},{"team":"Mumbai Indians","short":"MI","color":"#004BA0","played":31,"won":15,"win_pct":48.4},{"team":"Delhi Capitals","short":"DC","color":"#17479E","played":30,"won":15,"win_pct":50.0},{"team":"Punjab Kings","short":"PBKS","color":"#DD1F2D","played":30,"won":17,"win_pct":56.7},{"team":"Kolkata Knight Riders","short":"KKR","color":"#3A225D","played":30,"won":12,"win_pct":40.0},{"team":"Sunrisers Hyderabad","short":"SRH","color":"#FF822A","played":22,"won":9,"win_pct":40.9},{"team":"Deccan Chargers","short":"DCH","color":"#2C3E94","played":9,"won":7,"win_pct":77.8}]},"DC":{"name":"Delhi Capitals","short":"DC","color":"#17479E","played":270,"won":120,"win_pct":44.4,"yearly":[{"year":2008,"played":14,"won":7},{"year":2009,"played":15,"won":10},{"year":2010,"played":14,"won":7},{"year":2011,"played":14,"won":4},{"year":2012,"played":18,"won":11},{"year":2013,"played":16,"won":3},{"year":2014,"played":14,"won":2},{"year":2015,"played":14,"won":5},{"year":2016,"played":14,"won":7},{"year":2017,"played":14,"won":6},{"year":2018,"played":14,"won":5},{"year":2019,"played":16,"won":9},{"year":2020,"played":17,"won":8},{"year":2021,"played":16,"won":9},{"year":2022,"played":14,"won":7},{"year":2023,"played":14,"won":5},{"year":2024,"played":14,"won":7},{"year":2025,"played":14,"won":6},{"year":2026,"played":4,"won":2}],"top_batters":[{"name":"RR Pant","runs":3297,"sr":149.5},{"name":"DA Warner","runs":2551,"sr":136.1},{"name":"SS Iyer","runs":2379,"sr":124.4},{"name":"V Sehwag","runs":2174,"sr":162.0},{"name":"S Dhawan","runs":2066,"sr":131.3}],"top_bowlers":[{"name":"A Mishra","wickets":106,"economy":7.35},{"name":"K Rabada","wickets":79,"economy":8.19},{"name":"AR Patel","wickets":70,"economy":7.27},{"name":"Kuldeep Yadav","wickets":65,"economy":8.04},{"name":"A Nortje","wickets":60,"economy":8.96}],"h2h":[{"team":"Mumbai Indians","short":"MI","color":"#004BA0","played":38,"won":17,"win_pct":44.7},{"team":"Punjab Kings","short":"PBKS","color":"#DD1F2D","played":35,"won":16,"win_pct":45.7},{"team":"Kolkata Knight Riders","short":"KKR","color":"#3A225D","played":34,"won":14,"win_pct":41.2},{"team":"Royal Challengers Bengaluru","short":"RCB","color":"#EC1C24","played":33,"won":12,"win_pct":36.4},{"team":"Chennai Super Kings","short":"CSK","color":"#FFFF3C","played":32,"won":12,"win_pct":37.5},{"team":"Rajasthan Royals","short":"RR","color":"#EA1A85","played":30,"won":14,"win_pct":46.7},{"team":"Sunrisers Hyderabad","short":"SRH","color":"#FF822A","played":26,"won":11,"win_pct":42.3},{"team":"Deccan Chargers","short":"DCH","color":"#2C3E94","played":11,"won":7,"win_pct":63.6}]},"KKR":{"name":"Kolkata Knight Riders","short":"KKR","color":"#3A225D","played":269,"won":135,"win_pct":50.2,"yearly":[{"year":2008,"played":13,"won":6},{"year":2009,"played":13,"won":3},{"year":2010,"played":14,"won":7},{"year":2011,"played":15,"won":8},{"year":2012,"played":17,"won":12},{"year":2013,"played":16,"won":6},{"year":2014,"played":16,"won":11},{"year":2015,"played":13,"won":7},{"year":2016,"played":15,"won":8},{"year":2017,"played":16,"won":9},{"year":2018,"played":16,"won":9},{"year":2019,"played":14,"won":6},{"year":2020,"played":14,"won":6},{"year":2021,"played":17,"won":9},{"year":2022,"played":14,"won":6},{"year":2023,"played":14,"won":6},{"year":2024,"played":14,"won":11},{"year":2025,"played":13,"won":5},{"year":2026,"played":5,"won":0}],"top_batters":[{"name":"G Gambhir","runs":3035,"sr":124.6},{"name":"AD Russell","runs":2597,"sr":176.9},{"name":"RV Uthappa","runs":2441,"sr":136.4},{"name":"N Rana","runs":2199,"sr":136.8},{"name":"YK Pathan","runs":1893,"sr":139.0}],"top_bowlers":[{"name":"SP Narine","wickets":195,"economy":6.8},{"name":"AD Russell","wickets":122,"economy":9.47},{"name":"CV Varun","wickets":99,"economy":7.66},{"name":"PP Chawla","wickets":66,"economy":8.22},{"name":"UT Yadav","wickets":65,"economy":8.41}],"h2h":[{"team":"Mumbai Indians","short":"MI","color":"#004BA0","played":36,"won":11,"win_pct":30.6},{"team":"Punjab Kings","short":"PBKS","color":"#DD1F2D","played":36,"won":21,"win_pct":58.3},{"team":"Royal Challengers Bengaluru","short":"RCB","color":"#EC1C24","played":35,"won":20,"win_pct":57.1},{"team":"Delhi Capitals","short":"DC","color":"#17479E","played":34,"won":19,"win_pct":55.9},{"team":"Chennai Super Kings","short":"CSK","color":"#FFFF3C","played":32,"won":11,"win_pct":34.4},{"team":"Sunrisers Hyderabad","short":"SRH","color":"#FF822A","played":31,"won":19,"win_pct":61.3},{"team":"Rajasthan Royals","short":"RR","color":"#EA1A85","played":30,"won":16,"win_pct":53.3},{"team":"Deccan Chargers","short":"DCH","color":"#2C3E94","played":9,"won":7,"win_pct":77.8}]},"RCB":{"name":"Royal Challengers Bengaluru","short":"RCB","color":"#EC1C24","played":275,"won":136,"win_pct":49.5,"yearly":[{"year":2008,"played":14,"won":4},{"year":2009,"played":16,"won":9},{"year":2010,"played":16,"won":8},{"year":2011,"played":16,"won":10},{"year":2012,"played":15,"won":8},{"year":2013,"played":16,"won":8},{"year":2014,"played":14,"won":5},{"year":2015,"played":16,"won":8},{"year":2016,"played":16,"won":9},{"year":2017,"played":13,"won":3},{"year":2018,"played":14,"won":6},{"year":2019,"played":14,"won":5},{"year":2020,"played":15,"won":6},{"year":2021,"played":15,"won":9},{"year":2022,"played":16,"won":9},{"year":2023,"played":14,"won":7},{"year":2024,"played":15,"won":7},{"year":2025,"played":15,"won":11},{"year":2026,"played":5,"won":4}],"top_batters":[{"name":"V Kohli","runs":8899,"sr":133.8},{"name":"AB de Villiers","runs":4510,"sr":159.4},{"name":"CH Gayle","runs":3175,"sr":153.9},{"name":"F du Plessis","runs":1636,"sr":147.4},{"name":"RM Patidar","runs":1333,"sr":162.0}],"top_bowlers":[{"name":"YS Chahal","wickets":139,"economy":7.58},{"name":"HV Patel","wickets":99,"economy":8.48},{"name":"Mohammed Siraj","wickets":84,"economy":8.6},{"name":"R Vinay Kumar","wickets":72,"economy":8.43},{"name":"Z Khan","wickets":50,"economy":7.86}],"h2h":[{"team":"Punjab Kings","short":"PBKS","color":"#DD1F2D","played":37,"won":19,"win_pct":51.4},{"team":"Kolkata Knight Riders","short":"KKR","color":"#3A225D","played":35,"won":15,"win_pct":42.9},{"team":"Mumbai Indians","short":"MI","color":"#004BA0","played":35,"won":15,"win_pct":42.9},{"team":"Chennai Super Kings","short":"CSK","color":"#FFFF3C","played":35,"won":14,"win_pct":40.0},{"team":"Rajasthan Royals","short":"RR","color":"#EA1A85","played":34,"won":17,"win_pct":50.0},{"team":"Delhi Capitals","short":"DC","color":"#17479E","played":33,"won":19,"win_pct":57.6},{"team":"Sunrisers Hyderabad","short":"SRH","color":"#FF822A","played":26,"won":12,"win_pct":46.2},{"team":"Deccan Chargers","short":"DCH","color":"#2C3E94","played":11,"won":5,"win_pct":45.5}]},"LSG":{"name":"Lucknow Super Giants","short":"LSG","color":"#3496FE","played":63,"won":32,"win_pct":50.8,"yearly":[{"year":2022,"played":15,"won":9},{"year":2023,"played":15,"won":8},{"year":2024,"played":14,"won":7},{"year":2025,"played":14,"won":6},{"year":2026,"played":5,"won":2}],"top_batters":[{"name":"N Pooran","runs":1423,"sr":176.8},{"name":"KL Rahul","runs":1410,"sr":131.2},{"name":"A Badoni","runs":1076,"sr":139.0},{"name":"MP Stoinis","runs":952,"sr":149.2},{"name":"Q de Kock","runs":901,"sr":143.7}],"top_bowlers":[{"name":"Ravi Bishnoi","wickets":48,"economy":8.81},{"name":"Avesh Khan","wickets":45,"economy":9.51},{"name":"Mohsin Khan","wickets":28,"economy":8.33},{"name":"KH Pandya","wickets":25,"economy":7.37},{"name":"Naveen-ul-Haq","wickets":25,"economy":9.16}],"h2h":[{"team":"Gujarat Titans","short":"GT","color":"#1B2133","played":8,"won":3,"win_pct":37.5},{"team":"Delhi Capitals","short":"DC","color":"#17479E","played":8,"won":3,"win_pct":37.5},{"team":"Mumbai Indians","short":"MI","color":"#004BA0","played":8,"won":6,"win_pct":75.0},{"team":"Sunrisers Hyderabad","short":"SRH","color":"#FF822A","played":7,"won":5,"win_pct":71.4},{"team":"Royal Challengers Bengaluru","short":"RCB","color":"#EC1C24","played":7,"won":2,"win_pct":28.6},{"team":"Kolkata Knight Riders","short":"KKR","color":"#3A225D","played":7,"won":5,"win_pct":71.4},{"team":"Chennai Super Kings","short":"CSK","color":"#FFFF3C","played":6,"won":3,"win_pct":50.0},{"team":"Rajasthan Royals","short":"RR","color":"#EA1A85","played":6,"won":2,"win_pct":33.3}]},"SRH":{"name":"Sunrisers Hyderabad","short":"SRH","color":"#FF822A","played":200,"won":95,"win_pct":47.5,"yearly":[{"year":2013,"played":17,"won":9},{"year":2014,"played":14,"won":6},{"year":2015,"played":14,"won":7},{"year":2016,"played":17,"won":11},{"year":2017,"played":14,"won":8},{"year":2018,"played":17,"won":10},{"year":2019,"played":15,"won":6},{"year":2020,"played":16,"won":8},{"year":2021,"played":14,"won":3},{"year":2022,"played":14,"won":6},{"year":2023,"played":14,"won":4},{"year":2024,"played":16,"won":9},{"year":2025,"played":13,"won":6},{"year":2026,"played":5,"won":2}],"top_batters":[{"name":"DA Warner","runs":4016,"sr":143.2},{"name":"S Dhawan","runs":2518,"sr":124.7},{"name":"KS Williamson","runs":2105,"sr":126.4},{"name":"Abhishek Sharma","runs":1882,"sr":165.8},{"name":"H Klaasen","runs":1638,"sr":169.9}],"top_bowlers":[{"name":"B Kumar","wickets":157,"economy":7.73},{"name":"Rashid Khan","wickets":93,"economy":6.34},{"name":"T Natarajan","wickets":65,"economy":8.82},{"name":"S Kaul","wickets":52,"economy":8.61},{"name":"Sandeep Sharma","wickets":41,"economy":7.78}],"h2h":[{"team":"Kolkata Knight Riders","short":"KKR","color":"#3A225D","played":31,"won":11,"win_pct":35.5},{"team":"Royal Challengers Bengaluru","short":"RCB","color":"#EC1C24","played":26,"won":13,"win_pct":50.0},{"team":"Delhi Capitals","short":"DC","color":"#17479E","played":26,"won":13,"win_pct":50.0},{"team":"Punjab Kings","short":"PBKS","color":"#DD1F2D","played":25,"won":17,"win_pct":68.0},{"team":"Mumbai Indians","short":"MI","color":"#004BA0","played":25,"won":10,"win_pct":40.0},{"team":"Chennai Super Kings","short":"CSK","color":"#FFFF3C","played":22,"won":7,"win_pct":31.8},{"team":"Rajasthan Royals","short":"RR","color":"#EA1A85","played":22,"won":13,"win_pct":59.1},{"team":"Lucknow Super Giants","short":"LSG","color":"#3496FE","played":7,"won":2,"win_pct":28.6}]},"MI":{"name":"Mumbai Indians","short":"MI","color":"#004BA0","played":282,"won":152,"win_pct":53.9,"yearly":[{"year":2008,"played":14,"won":7},{"year":2009,"played":13,"won":5},{"year":2010,"played":16,"won":11},{"year":2011,"played":16,"won":10},{"year":2012,"played":17,"won":10},{"year":2013,"played":19,"won":13},{"year":2014,"played":15,"won":7},{"year":2015,"played":16,"won":10},{"year":2016,"played":14,"won":7},{"year":2017,"played":17,"won":11},{"year":2018,"played":14,"won":6},{"year":2019,"played":16,"won":10},{"year":2020,"played":16,"won":11},{"year":2021,"played":14,"won":7},{"year":2022,"played":14,"won":4},{"year":2023,"played":16,"won":9},{"year":2024,"played":14,"won":4},{"year":2025,"played":16,"won":9},{"year":2026,"played":5,"won":1}],"top_batters":[{"name":"RG Sharma","runs":6015,"sr":133.2},{"name":"SA Yadav","runs":3809,"sr":152.2},{"name":"KA Pollard","runs":3437,"sr":148.5},{"name":"AT Rayudu","runs":2416,"sr":126.7},{"name":"SR Tendulkar","runs":2334,"sr":120.2}],"top_bowlers":[{"name":"JJ Bumrah","wickets":186,"economy":7.3},{"name":"SL Malinga","wickets":170,"economy":7.14},{"name":"Harbhajan Singh","wickets":127,"economy":6.96},{"name":"MJ McClenaghan","wickets":71,"economy":8.49},{"name":"HH Pandya","wickets":69,"economy":9.55}],"h2h":[{"team":"Chennai Super Kings","short":"CSK","color":"#FFFF3C","played":39,"won":21,"win_pct":53.8},{"team":"Delhi Capitals","short":"DC","color":"#17479E","played":38,"won":21,"win_pct":55.3},{"team":"Kolkata Knight Riders","short":"KKR","color":"#3A225D","played":36,"won":25,"win_pct":69.4},{"team":"Royal Challengers Bengaluru","short":"RCB","color":"#EC1C24","played":35,"won":19,"win_pct":54.3},{"team":"Punjab Kings","short":"PBKS","color":"#DD1F2D","played":35,"won":17,"win_pct":48.6},{"team":"Rajasthan Royals","short":"RR","color":"#EA1A85","played":31,"won":16,"win_pct":51.6},{"team":"Sunrisers Hyderabad","short":"SRH","color":"#FF822A","played":25,"won":14,"win_pct":56.0},{"team":"Deccan Chargers","short":"DCH","color":"#2C3E94","played":10,"won":6,"win_pct":60.0}]},"PW":{"name":"Pune Warriors","short":"PW","color":"#4B0082","played":45,"won":12,"win_pct":26.7,"yearly":[{"year":2011,"played":13,"won":4},{"year":2012,"played":16,"won":4},{"year":2013,"played":16,"won":4}],"top_batters":[{"name":"RV Uthappa","runs":1103,"sr":120.5},{"name":"Yuvraj Singh","runs":581,"sr":128.8},{"name":"JD Ryder","runs":548,"sr":134.6},{"name":"MK Pandey","runs":525,"sr":110.8},{"name":"SPD Smith","runs":521,"sr":132.2}],"top_bowlers":[{"name":"R Sharma","wickets":34,"economy":6.67},{"name":"AB Dinda","wickets":25,"economy":8.68},{"name":"B Kumar","wickets":24,"economy":6.72},{"name":"WD Parnell","wickets":21,"economy":7.34},{"name":"Yuvraj Singh","wickets":15,"economy":6.75}],"h2h":[{"team":"Punjab Kings","short":"PBKS","color":"#DD1F2D","played":6,"won":3,"win_pct":50.0},{"team":"Delhi Capitals","short":"DC","color":"#17479E","played":6,"won":2,"win_pct":33.3},{"team":"Mumbai Indians","short":"MI","color":"#004BA0","played":6,"won":1,"win_pct":16.7},{"team":"Chennai Super Kings","short":"CSK","color":"#FFFF3C","played":6,"won":2,"win_pct":33.3},{"team":"Royal Challengers Bengaluru","short":"RCB","color":"#EC1C24","played":5,"won":0,"win_pct":0.0},{"team":"Rajasthan Royals","short":"RR","color":"#EA1A85","played":5,"won":1,"win_pct":20.0},{"team":"Kolkata Knight Riders","short":"KKR","color":"#3A225D","played":5,"won":1,"win_pct":20.0}]},"RPS":{"name":"Rising Pune Supergiants","short":"RPS","color":"#B9006E","played":30,"won":15,"win_pct":50.0,"yearly":[{"year":2016,"played":14,"won":5},{"year":2017,"played":16,"won":10}],"top_batters":[{"name":"AM Rahane","runs":862,"sr":123.0},{"name":"SPD Smith","runs":742,"sr":132.0},{"name":"MS Dhoni","runs":574,"sr":124.8},{"name":"RA Tripathi","runs":391,"sr":146.4},{"name":"MK Tiwary","runs":324,"sr":137.9}],"top_bowlers":[{"name":"JD Unadkat","wickets":24,"economy":7.03},{"name":"A Zampa","wickets":19,"economy":7.55},{"name":"Imran Tahir","wickets":18,"economy":7.85},{"name":"AB Dinda","wickets":12,"economy":8.64},{"name":"BA Stokes","wickets":12,"economy":7.18}],"h2h":[{"team":"Mumbai Indians","short":"MI","color":"#004BA0","played":6,"won":4,"win_pct":66.7}]},"GL":{"name":"Gujarat Lions","short":"GL","color":"#E04F16","played":30,"won":13,"win_pct":43.3,"yearly":[{"year":2016,"played":16,"won":9},{"year":2017,"played":14,"won":4}],"top_batters":[{"name":"SK Raina","runs":841,"sr":136.5},{"name":"KD Karthik","runs":696,"sr":132.8},{"name":"AJ Finch","runs":693,"sr":144.7},{"name":"BB McCullum","runs":674,"sr":139.8},{"name":"DR Smith","runs":563,"sr":149.7}],"top_bowlers":[{"name":"DS Kulkarni","wickets":21,"economy":7.92},{"name":"DJ Bravo","wickets":17,"economy":8.82},{"name":"P Kumar","wickets":15,"economy":8.12},{"name":"RA Jadeja","wickets":13,"economy":8.44},{"name":"AJ Tye","wickets":12,"economy":6.71}],"h2h":[{"team":"Sunrisers Hyderabad","short":"SRH","color":"#FF822A","played":5,"won":0,"win_pct":0.0},{"team":"Royal Challengers Bengaluru","short":"RCB","color":"#EC1C24","played":5,"won":2,"win_pct":40.0}]},"PBKS":{"name":"Punjab Kings","short":"PBKS","color":"#DD1F2D","played":268,"won":123,"win_pct":45.9,"yearly":[{"year":2008,"played":15,"won":10},{"year":2009,"played":14,"won":7},{"year":2010,"played":14,"won":3},{"year":2011,"played":14,"won":7},{"year":2012,"played":16,"won":8},{"year":2013,"played":16,"won":8},{"year":2014,"played":17,"won":12},{"year":2015,"played":14,"won":2},{"year":2016,"played":14,"won":4},{"year":2017,"played":14,"won":7},{"year":2018,"played":14,"won":6},{"year":2019,"played":14,"won":6},{"year":2020,"played":14,"won":5},{"year":2021,"played":14,"won":6},{"year":2022,"played":14,"won":7},{"year":2023,"played":14,"won":6},{"year":2024,"played":14,"won":5},{"year":2025,"played":18,"won":10},{"year":2026,"played":4,"won":4}],"top_batters":[{"name":"KL Rahul","runs":2554,"sr":140.1},{"name":"SE Marsh","runs":2489,"sr":133.4},{"name":"DA Miller","runs":1850,"sr":139.3},{"name":"P Simran Singh","runs":1566,"sr":155.7},{"name":"MA Agarwal","runs":1521,"sr":142.3}],"top_bowlers":[{"name":"Arshdeep Singh","wickets":102,"economy":9.03},{"name":"PP Chawla","wickets":84,"economy":7.52},{"name":"Sandeep Sharma","wickets":73,"economy":7.76},{"name":"AR Patel","wickets":61,"economy":7.53},{"name":"Mohammed Shami","wickets":58,"economy":8.24}],"h2h":[{"team":"Royal Challengers Bengaluru","short":"RCB","color":"#EC1C24","played":37,"won":18,"win_pct":48.6},{"team":"Kolkata Knight Riders","short":"KKR","color":"#3A225D","played":36,"won":13,"win_pct":36.1},{"team":"Mumbai Indians","short":"MI","color":"#004BA0","played":35,"won":17,"win_pct":48.6},{"team":"Delhi Capitals","short":"DC","color":"#17479E","played":35,"won":17,"win_pct":48.6},{"team":"Chennai Super Kings","short":"CSK","color":"#FFFF3C","played":33,"won":16,"win_pct":48.5},{"team":"Rajasthan Royals","short":"RR","color":"#EA1A85","played":30,"won":12,"win_pct":40.0},{"team":"Sunrisers Hyderabad","short":"SRH","color":"#FF822A","played":25,"won":8,"win_pct":32.0},{"team":"Deccan Chargers","short":"DCH","color":"#2C3E94","played":10,"won":7,"win_pct":70.0}]},"GT":{"name":"Gujarat Titans","short":"GT","color":"#1B2133","played":64,"won":39,"win_pct":60.9,"yearly":[{"year":2022,"played":16,"won":12},{"year":2023,"played":17,"won":11},{"year":2024,"played":12,"won":5},{"year":2025,"played":15,"won":9},{"year":2026,"played":4,"won":2}],"top_batters":[{"name":"Shubman Gill","runs":2614,"sr":150.5},{"name":"B Sai Sudharsan","runs":1906,"sr":147.2},{"name":"DA Miller","runs":950,"sr":145.7},{"name":"HH Pandya","runs":833,"sr":134.1},{"name":"WP Saha","runs":824,"sr":125.0}],"top_bowlers":[{"name":"Rashid Khan","wickets":70,"economy":8.0},{"name":"Mohammed Shami","wickets":48,"economy":8.02},{"name":"MM Sharma","wickets":40,"economy":9.45},{"name":"M Prasidh Krishna","wickets":35,"economy":8.53},{"name":"R Sai Kishore","wickets":32,"economy":8.86}],"h2h":[{"team":"Rajasthan Royals","short":"RR","color":"#EA1A85","played":9,"won":6,"win_pct":66.7},{"team":"Lucknow Super Giants","short":"LSG","color":"#3496FE","played":8,"won":5,"win_pct":62.5},{"team":"Delhi Capitals","short":"DC","color":"#17479E","played":8,"won":5,"win_pct":62.5},{"team":"Chennai Super Kings","short":"CSK","color":"#FFFF3C","played":8,"won":4,"win_pct":50.0},{"team":"Mumbai Indians","short":"MI","color":"#004BA0","played":8,"won":5,"win_pct":62.5},{"team":"Punjab Kings","short":"PBKS","color":"#DD1F2D","played":7,"won":3,"win_pct":42.9},{"team":"Sunrisers Hyderabad","short":"SRH","color":"#FF822A","played":6,"won":5,"win_pct":83.3},{"team":"Royal Challengers Bengaluru","short":"RCB","color":"#EC1C24","played":6,"won":3,"win_pct":50.0}]}},"batters":{"V Kohli":{"name":"V Kohli","type":"batter","runs":8899,"balls":6649,"sr":133.8,"sixes":300,"fours":799,"yearly":[{"year":2008,"runs":165,"sr":105.1},{"year":2009,"runs":246,"sr":112.3},{"year":2010,"runs":307,"sr":145.5},{"year":2011,"runs":557,"sr":121.4},{"year":2012,"runs":364,"sr":112.0},{"year":2013,"runs":639,"sr":140.7},{"year":2014,"runs":359,"sr":122.1},{"year":2015,"runs":505,"sr":130.8},{"year":2016,"runs":973,"sr":152.7},{"year":2017,"runs":308,"sr":122.2},{"year":2018,"runs":530,"sr":139.8},{"year":2019,"runs":464,"sr":141.9},{"year":2020,"runs":471,"sr":122.7},{"year":2021,"runs":405,"sr":120.2},{"year":2022,"runs":341,"sr":116.0},{"year":2023,"runs":639,"sr":139.8},{"year":2024,"runs":741,"sr":154.7},{"year":2025,"runs":657,"sr":144.7},{"year":2026,"runs":228,"sr":158.3}],"teams":["RCB"],"best_season":{"year":2016,"runs":973}},"RG Sharma":{"name":"RG Sharma","type":"batter","runs":7185,"balls":5399,"sr":133.1,"sixes":311,"fours":653,"yearly":[{"year":2008,"runs":404,"sr":149.6},{"year":2009,"runs":362,"sr":115.7},{"year":2010,"runs":404,"sr":134.7},{"year":2011,"runs":372,"sr":125.3},{"year":2012,"runs":433,"sr":127.0},{"year":2013,"runs":538,"sr":131.9},{"year":2014,"runs":390,"sr":129.1},{"year":2015,"runs":482,"sr":144.7},{"year":2016,"runs":489,"sr":133.6},{"year":2017,"runs":333,"sr":122.0},{"year":2018,"runs":286,"sr":133.6},{"year":2019,"runs":405,"sr":129.0},{"year":2020,"runs":334,"sr":127.0},{"year":2021,"runs":381,"sr":127.9},{"year":2022,"runs":268,"sr":120.7},{"year":2023,"runs":332,"sr":133.9},{"year":2024,"runs":417,"sr":151.1},{"year":2025,"runs":418,"sr":149.8},{"year":2026,"runs":137,"sr":167.1}],"teams":["DCH","MI"],"best_season":{"year":2013,"runs":538}},"S Dhawan":{"name":"S Dhawan","type":"batter","runs":6769,"balls":5304,"sr":127.6,"sixes":153,"fours":768,"yearly":[{"year":2008,"runs":340,"sr":115.3},{"year":2009,"runs":40,"sr":88.9},{"year":2010,"runs":191,"sr":113.0},{"year":2011,"runs":400,"sr":129.4},{"year":2012,"runs":569,"sr":129.9},{"year":2013,"runs":311,"sr":122.9},{"year":2014,"runs":377,"sr":118.9},{"year":2015,"runs":353,"sr":123.9},{"year":2016,"runs":501,"sr":117.3},{"year":2017,"runs":479,"sr":127.7},{"year":2018,"runs":497,"sr":137.3},{"year":2019,"runs":521,"sr":136.4},{"year":2020,"runs":618,"sr":145.4},{"year":2021,"runs":587,"sr":124.6},{"year":2022,"runs":460,"sr":123.7},{"year":2023,"runs":373,"sr":144.6},{"year":2024,"runs":152,"sr":125.6}],"teams":["DC","MI","DCH","SRH","PBKS"],"best_season":{"year":2020,"runs":618}},"DA Warner":{"name":"DA Warner","type":"batter","runs":6567,"balls":4680,"sr":140.3,"sixes":236,"fours":663,"yearly":[{"year":2009,"runs":163,"sr":123.5},{"year":2010,"runs":282,"sr":149.2},{"year":2011,"runs":324,"sr":117.8},{"year":2012,"runs":256,"sr":165.2},{"year":2013,"runs":410,"sr":126.5},{"year":2014,"runs":528,"sr":142.3},{"year":2015,"runs":562,"sr":157.9},{"year":2016,"runs":848,"sr":152.0},{"year":2017,"runs":641,"sr":142.8},{"year":2019,"runs":692,"sr":143.9},{"year":2020,"runs":548,"sr":135.0},{"year":2021,"runs":197,"sr":107.1},{"year":2022,"runs":432,"sr":151.6},{"year":2023,"runs":516,"sr":132.0},{"year":2024,"runs":168,"sr":135.5}],"teams":["DC","SRH"],"best_season":{"year":2016,"runs":848}},"SK Raina":{"name":"SK Raina","type":"batter","runs":5536,"balls":4025,"sr":137.5,"sixes":204,"fours":506,"yearly":[{"year":2008,"runs":421,"sr":143.2},{"year":2009,"runs":434,"sr":141.8},{"year":2010,"runs":528,"sr":145.1},{"year":2011,"runs":438,"sr":135.6},{"year":2012,"runs":441,"sr":136.1},{"year":2013,"runs":548,"sr":150.5},{"year":2014,"runs":523,"sr":146.5},{"year":2015,"runs":374,"sr":123.4},{"year":2016,"runs":399,"sr":127.9},{"year":2017,"runs":442,"sr":145.4},{"year":2018,"runs":445,"sr":132.8},{"year":2019,"runs":383,"sr":122.8},{"year":2021,"runs":160,"sr":126.0}],"teams":["CSK","GL"],"best_season":{"year":2013,"runs":548}},"MS Dhoni":{"name":"MS Dhoni","type":"batter","runs":5439,"balls":3935,"sr":138.2,"sixes":264,"fours":375,"yearly":[{"year":2008,"runs":414,"sr":133.5},{"year":2009,"runs":332,"sr":127.2},{"year":2010,"runs":287,"sr":136.7},{"year":2011,"runs":392,"sr":160.0},{"year":2012,"runs":358,"sr":130.2},{"year":2013,"runs":461,"sr":164.6},{"year":2014,"runs":371,"sr":150.2},{"year":2015,"runs":372,"sr":122.0},{"year":2016,"runs":284,"sr":135.2},{"year":2017,"runs":290,"sr":116.0},{"year":2018,"runs":455,"sr":151.2},{"year":2019,"runs":416,"sr":136.4},{"year":2020,"runs":200,"sr":116.3},{"year":2021,"runs":114,"sr":106.5},{"year":2022,"runs":232,"sr":124.7},{"year":2023,"runs":104,"sr":192.6},{"year":2024,"runs":161,"sr":223.6},{"year":2025,"runs":196,"sr":135.2}],"teams":["CSK","RPS"],"best_season":{"year":2013,"runs":461}},"KL Rahul":{"name":"KL Rahul","type":"batter","runs":5346,"balls":3902,"sr":137.0,"sixes":213,"fours":466,"yearly":[{"year":2013,"runs":20,"sr":125.0},{"year":2014,"runs":166,"sr":101.2},{"year":2015,"runs":142,"sr":114.5},{"year":2016,"runs":397,"sr":146.5},{"year":2018,"runs":659,"sr":158.8},{"year":2019,"runs":593,"sr":135.7},{"year":2020,"runs":676,"sr":129.8},{"year":2021,"runs":626,"sr":139.1},{"year":2022,"runs":616,"sr":135.7},{"year":2023,"runs":274,"sr":113.7},{"year":2024,"runs":520,"sr":136.8},{"year":2025,"runs":546,"sr":150.4},{"year":2026,"runs":111,"sr":168.2}],"teams":["RCB","SRH","PBKS","LSG","DC"],"best_season":{"year":2020,"runs":676}},"AM Rahane":{"name":"AM Rahane","type":"batter","runs":5184,"balls":4123,"sr":125.7,"sixes":132,"fours":523,"yearly":[{"year":2008,"runs":4,"sr":23.5},{"year":2009,"runs":144,"sr":119.0},{"year":2011,"runs":120,"sr":122.4},{"year":2012,"runs":560,"sr":129.3},{"year":2013,"runs":488,"sr":106.6},{"year":2014,"runs":339,"sr":116.5},{"year":2015,"runs":540,"sr":131.1},{"year":2016,"runs":480,"sr":127.0},{"year":2017,"runs":382,"sr":118.3},{"year":2018,"runs":370,"sr":118.2},{"year":2019,"runs":393,"sr":137.9},{"year":2020,"runs":113,"sr":105.6},{"year":2021,"runs":8,"sr":100.0},{"year":2022,"runs":133,"sr":103.9},{"year":2023,"runs":326,"sr":172.5},{"year":2024,"runs":242,"sr":123.5},{"year":2025,"runs":390,"sr":147.7},{"year":2026,"runs":152,"sr":149.0}],"teams":["MI","RR","RPS","DC","KKR","CSK"],"best_season":{"year":2012,"runs":560}},"AB de Villiers":{"name":"AB de Villiers","type":"batter","runs":5181,"balls":3400,"sr":152.4,"sixes":253,"fours":414,"yearly":[{"year":2008,"runs":95,"sr":96.9},{"year":2009,"runs":465,"sr":131.4},{"year":2010,"runs":111,"sr":93.3},{"year":2011,"runs":312,"sr":128.9},{"year":2012,"runs":319,"sr":161.9},{"year":2013,"runs":373,"sr":167.3},{"year":2014,"runs":395,"sr":159.3},{"year":2015,"runs":513,"sr":176.3},{"year":2016,"runs":687,"sr":169.6},{"year":2017,"runs":216,"sr":132.5},{"year":2018,"runs":480,"sr":174.5},{"year":2019,"runs":442,"sr":154.0},{"year":2020,"runs":460,"sr":160.3},{"year":2021,"runs":313,"sr":148.3}],"teams":["DC","RCB"],"best_season":{"year":2016,"runs":687}},"CH Gayle":{"name":"CH Gayle","type":"batter","runs":4997,"balls":3331,"sr":150.0,"sixes":359,"fours":408,"yearly":[{"year":2009,"runs":184,"sr":124.3},{"year":2010,"runs":292,"sr":159.6},{"year":2011,"runs":608,"sr":183.7},{"year":2012,"runs":733,"sr":162.5},{"year":2013,"runs":720,"sr":158.6},{"year":2014,"runs":196,"sr":106.5},{"year":2015,"runs":491,"sr":148.3},{"year":2016,"runs":227,"sr":151.3},{"year":2017,"runs":200,"sr":123.5},{"year":2018,"runs":368,"sr":146.0},{"year":2019,"runs":490,"sr":153.6},{"year":2020,"runs":295,"sr":139.2},{"year":2021,"runs":193,"sr":125.3}],"teams":["KKR","RCB","PBKS"],"best_season":{"year":2012,"runs":733}},"RV Uthappa":{"name":"RV Uthappa","type":"batter","runs":4954,"balls":3784,"sr":130.9,"sixes":182,"fours":481,"yearly":[{"year":2008,"runs":320,"sr":116.8},{"year":2009,"runs":175,"sr":102.9},{"year":2010,"runs":374,"sr":171.6},{"year":2011,"runs":264,"sr":128.8},{"year":2012,"runs":405,"sr":118.4},{"year":2013,"runs":434,"sr":117.9},{"year":2014,"runs":660,"sr":138.1},{"year":2015,"runs":364,"sr":131.4},{"year":2016,"runs":394,"sr":136.8},{"year":2017,"runs":388,"sr":165.1},{"year":2018,"runs":351,"sr":133.0},{"year":2019,"runs":284,"sr":115.0},{"year":2020,"runs":196,"sr":119.5},{"year":2021,"runs":115,"sr":136.9},{"year":2022,"runs":230,"sr":135.3}],"teams":["MI","RCB","PW","KKR","RR","CSK"],"best_season":{"year":2014,"runs":660}},"SV Samson":{"name":"SV Samson","type":"batter","runs":4889,"balls":3475,"sr":140.7,"sixes":227,"fours":400,"yearly":[{"year":2013,"runs":206,"sr":115.7},{"year":2014,"runs":339,"sr":124.2},{"year":2015,"runs":204,"sr":125.9},{"year":2016,"runs":291,"sr":112.8},{"year":2017,"runs":386,"sr":141.4},{"year":2018,"runs":441,"sr":138.2},{"year":2019,"runs":342,"sr":149.3},{"year":2020,"runs":375,"sr":160.3},{"year":2021,"runs":484,"sr":137.9},{"year":2022,"runs":458,"sr":147.3},{"year":2023,"runs":362,"sr":153.4},{"year":2024,"runs":531,"sr":154.8},{"year":2025,"runs":285,"sr":141.8},{"year":2026,"runs":185,"sr":172.9}],"teams":["RR","DC","CSK"],"best_season":{"year":2024,"runs":531}},"KD Karthik":{"name":"KD Karthik","type":"batter","runs":4843,"balls":3570,"sr":135.7,"sixes":161,"fours":466,"yearly":[{"year":2008,"runs":145,"sr":135.5},{"year":2009,"runs":288,"sr":132.7},{"year":2010,"runs":278,"sr":117.8},{"year":2011,"runs":282,"sr":128.2},{"year":2012,"runs":238,"sr":112.3},{"year":2013,"runs":510,"sr":124.7},{"year":2014,"runs":325,"sr":126.0},{"year":2015,"runs":141,"sr":120.5},{"year":2016,"runs":335,"sr":125.9},{"year":2017,"runs":361,"sr":139.9},{"year":2018,"runs":498,"sr":148.2},{"year":2019,"runs":254,"sr":146.8},{"year":2020,"runs":169,"sr":124.3},{"year":2021,"runs":223,"sr":131.2},{"year":2022,"runs":330,"sr":185.4},{"year":2023,"runs":140,"sr":134.6},{"year":2024,"runs":326,"sr":188.4}],"teams":["DC","PBKS","MI","RCB","GL","KKR"],"best_season":{"year":2013,"runs":510}},"F du Plessis":{"name":"F du Plessis","type":"batter","runs":4773,"balls":3506,"sr":136.1,"sixes":174,"fours":440,"yearly":[{"year":2012,"runs":398,"sr":131.4},{"year":2014,"runs":303,"sr":128.9},{"year":2015,"runs":380,"sr":125.0},{"year":2016,"runs":206,"sr":127.2},{"year":2017,"runs":8,"sr":114.3},{"year":2018,"runs":162,"sr":126.6},{"year":2019,"runs":396,"sr":123.4},{"year":2020,"runs":449,"sr":140.8},{"year":2021,"runs":633,"sr":138.8},{"year":2022,"runs":468,"sr":127.5},{"year":2023,"runs":730,"sr":154.7},{"year":2024,"runs":438,"sr":161.6},{"year":2025,"runs":202,"sr":125.5}],"teams":["CSK","RPS","RCB","DC"],"best_season":{"year":2023,"runs":730}},"SA Yadav":{"name":"SA Yadav","type":"batter","runs":4417,"balls":2959,"sr":149.3,"sixes":171,"fours":465,"yearly":[{"year":2012,"runs":0,"sr":0.0},{"year":2014,"runs":164,"sr":142.6},{"year":2015,"runs":157,"sr":138.9},{"year":2016,"runs":182,"sr":129.1},{"year":2017,"runs":105,"sr":119.3},{"year":2018,"runs":512,"sr":133.3},{"year":2019,"runs":424,"sr":130.9},{"year":2020,"runs":480,"sr":145.5},{"year":2021,"runs":317,"sr":144.1},{"year":2022,"runs":303,"sr":147.1},{"year":2023,"runs":605,"sr":182.2},{"year":2024,"runs":345,"sr":168.3},{"year":2025,"runs":717,"sr":167.9},{"year":2026,"runs":106,"sr":151.4}],"teams":["MI","KKR"],"best_season":{"year":2025,"runs":717}},"AT Rayudu":{"name":"AT Rayudu","type":"batter","runs":4348,"balls":3391,"sr":128.2,"sixes":173,"fours":359,"yearly":[{"year":2010,"runs":356,"sr":145.9},{"year":2011,"runs":395,"sr":113.2},{"year":2012,"runs":333,"sr":132.1},{"year":2013,"runs":265,"sr":115.7},{"year":2014,"runs":361,"sr":126.2},{"year":2015,"runs":281,"sr":146.4},{"year":2016,"runs":334,"sr":120.6},{"year":2017,"runs":91,"sr":116.7},{"year":2018,"runs":602,"sr":150.1},{"year":2019,"runs":282,"sr":93.7},{"year":2020,"runs":359,"sr":128.7},{"year":2021,"runs":257,"sr":153.9},{"year":2022,"runs":274,"sr":122.9},{"year":2023,"runs":158,"sr":139.8}],"teams":["MI","CSK"],"best_season":{"year":2018,"runs":602}},"JC Buttler":{"name":"JC Buttler","type":"batter","runs":4297,"balls":2860,"sr":150.2,"sixes":192,"fours":430,"yearly":[{"year":2016,"runs":255,"sr":139.3},{"year":2017,"runs":273,"sr":152.5},{"year":2018,"runs":548,"sr":155.7},{"year":2019,"runs":311,"sr":151.7},{"year":2020,"runs":328,"sr":144.5},{"year":2021,"runs":254,"sr":154.9},{"year":2022,"runs":863,"sr":150.3},{"year":2023,"runs":392,"sr":139.5},{"year":2024,"runs":359,"sr":141.3},{"year":2025,"runs":538,"sr":163.0},{"year":2026,"runs":176,"sr":158.6}],"teams":["MI","RR","GT"],"best_season":{"year":2022,"runs":863}},"G Gambhir":{"name":"G Gambhir","type":"batter","runs":4217,"balls":3394,"sr":124.2,"sixes":59,"fours":492,"yearly":[{"year":2008,"runs":534,"sr":141.3},{"year":2009,"runs":286,"sr":103.6},{"year":2010,"runs":277,"sr":127.6},{"year":2011,"runs":378,"sr":120.4},{"year":2012,"runs":590,"sr":143.6},{"year":2013,"runs":406,"sr":118.7},{"year":2014,"runs":335,"sr":115.5},{"year":2015,"runs":327,"sr":117.6},{"year":2016,"runs":501,"sr":121.9},{"year":2017,"runs":498,"sr":128.0},{"year":2018,"runs":85,"sr":96.6}],"teams":["DC","KKR"],"best_season":{"year":2012,"runs":590}},"Shubman Gill":{"name":"Shubman Gill","type":"batter","runs":4031,"balls":2886,"sr":139.7,"sixes":125,"fours":388,"yearly":[{"year":2018,"runs":203,"sr":146.0},{"year":2019,"runs":296,"sr":124.9},{"year":2020,"runs":440,"sr":118.3},{"year":2021,"runs":478,"sr":119.2},{"year":2022,"runs":483,"sr":133.4},{"year":2023,"runs":890,"sr":158.9},{"year":2024,"runs":426,"sr":147.4},{"year":2025,"runs":650,"sr":157.0},{"year":2026,"runs":165,"sr":147.3}],"teams":["KKR","GT"],"best_season":{"year":2023,"runs":890}},"MK Pandey":{"name":"MK Pandey","type":"batter","runs":3951,"balls":3239,"sr":122.0,"sixes":116,"fours":340,"yearly":[{"year":2008,"runs":3,"sr":33.3},{"year":2009,"runs":168,"sr":143.6},{"year":2010,"runs":249,"sr":110.7},{"year":2011,"runs":246,"sr":108.4},{"year":2012,"runs":143,"sr":130.0},{"year":2013,"runs":136,"sr":99.3},{"year":2014,"runs":409,"sr":119.2},{"year":2015,"runs":225,"sr":122.3},{"year":2016,"runs":248,"sr":135.5},{"year":2017,"runs":396,"sr":129.4},{"year":2018,"runs":284,"sr":115.4},{"year":2019,"runs":345,"sr":130.7},{"year":2020,"runs":425,"sr":127.6},{"year":2021,"runs":292,"sr":124.3},{"year":2022,"runs":88,"sr":110.0},{"year":2023,"runs":160,"sr":110.3},{"year":2024,"runs":42,"sr":140.0},{"year":2025,"runs":92,"sr":141.5}],"teams":["MI","RCB","PW","KKR","SRH","LSG","DC"],"best_season":{"year":2020,"runs":425}},"SS Iyer":{"name":"SS Iyer","type":"batter","runs":3938,"balls":2898,"sr":135.9,"sixes":166,"fours":329,"yearly":[{"year":2015,"runs":439,"sr":128.4},{"year":2016,"runs":30,"sr":69.8},{"year":2017,"runs":338,"sr":139.7},{"year":2018,"runs":411,"sr":133.0},{"year":2019,"runs":467,"sr":121.0},{"year":2020,"runs":519,"sr":123.9},{"year":2021,"runs":175,"sr":102.3},{"year":2022,"runs":401,"sr":134.6},{"year":2024,"runs":351,"sr":146.9},{"year":2025,"runs":604,"sr":176.1},{"year":2026,"runs":203,"sr":191.5}],"teams":["DC","KKR","PBKS"],"best_season":{"year":2025,"runs":604}},"SR Watson":{"name":"SR Watson","type":"batter","runs":3880,"balls":2801,"sr":138.5,"sixes":190,"fours":377,"yearly":[{"year":2008,"runs":472,"sr":153.7},{"year":2010,"runs":185,"sr":163.7},{"year":2011,"runs":330,"sr":131.0},{"year":2012,"runs":255,"sr":151.8},{"year":2013,"runs":543,"sr":143.7},{"year":2014,"runs":246,"sr":124.2},{"year":2015,"runs":347,"sr":135.0},{"year":2016,"runs":179,"sr":133.6},{"year":2017,"runs":71,"sr":91.0},{"year":2018,"runs":555,"sr":155.0},{"year":2019,"runs":398,"sr":128.0},{"year":2020,"runs":299,"sr":121.1}],"teams":["RR","RCB","CSK"],"best_season":{"year":2018,"runs":555}},"RR Pant":{"name":"RR Pant","type":"batter","runs":3670,"balls":2492,"sr":147.3,"sixes":171,"fours":334,"yearly":[{"year":2016,"runs":198,"sr":130.3},{"year":2017,"runs":366,"sr":166.4},{"year":2018,"runs":684,"sr":173.6},{"year":2019,"runs":494,"sr":163.6},{"year":2020,"runs":345,"sr":115.0},{"year":2021,"runs":424,"sr":129.3},{"year":2022,"runs":340,"sr":153.2},{"year":2024,"runs":446,"sr":155.4},{"year":2025,"runs":269,"sr":133.2},{"year":2026,"runs":104,"sr":122.4}],"teams":["DC","LSG"],"best_season":{"year":2018,"runs":684}},"KA Pollard":{"name":"KA Pollard","type":"batter","runs":3437,"balls":2315,"sr":148.5,"sixes":224,"fours":221,"yearly":[{"year":2010,"runs":273,"sr":187.0},{"year":2011,"runs":146,"sr":110.6},{"year":2012,"runs":220,"sr":139.2},{"year":2013,"runs":420,"sr":151.1},{"year":2014,"runs":273,"sr":135.1},{"year":2015,"runs":419,"sr":164.3},{"year":2016,"runs":207,"sr":143.8},{"year":2017,"runs":395,"sr":141.6},{"year":2018,"runs":133,"sr":134.3},{"year":2019,"runs":281,"sr":159.7},{"year":2020,"runs":281,"sr":188.6},{"year":2021,"runs":245,"sr":149.4},{"year":2022,"runs":144,"sr":108.3}],"teams":["MI"],"best_season":{"year":2013,"runs":420}},"Q de Kock":{"name":"Q de Kock","type":"batter","runs":3424,"balls":2525,"sr":135.6,"sixes":141,"fours":333,"yearly":[{"year":2013,"runs":6,"sr":40.0},{"year":2014,"runs":153,"sr":117.7},{"year":2015,"runs":122,"sr":158.4},{"year":2016,"runs":445,"sr":136.5},{"year":2018,"runs":201,"sr":124.1},{"year":2019,"runs":529,"sr":133.6},{"year":2020,"runs":506,"sr":140.2},{"year":2021,"runs":297,"sr":116.5},{"year":2022,"runs":508,"sr":149.4},{"year":2023,"runs":143,"sr":141.6},{"year":2024,"runs":250,"sr":134.4},{"year":2025,"runs":152,"sr":131.0},{"year":2026,"runs":112,"sr":186.7}],"teams":["SRH","DC","RCB","MI","LSG","KKR"],"best_season":{"year":2019,"runs":529}},"RA Jadeja":{"name":"RA Jadeja","type":"batter","runs":3336,"balls":2553,"sr":130.7,"sixes":117,"fours":247,"yearly":[{"year":2008,"runs":135,"sr":135.0},{"year":2009,"runs":295,"sr":111.3},{"year":2011,"runs":283,"sr":124.7},{"year":2012,"runs":191,"sr":126.5},{"year":2013,"runs":201,"sr":150.0},{"year":2014,"runs":146,"sr":133.9},{"year":2015,"runs":132,"sr":104.8},{"year":2016,"runs":191,"sr":109.1},{"year":2017,"runs":158,"sr":139.8},{"year":2018,"runs":89,"sr":120.3},{"year":2019,"runs":106,"sr":121.8},{"year":2020,"runs":232,"sr":173.1},{"year":2021,"runs":227,"sr":146.5},{"year":2022,"runs":116,"sr":118.4},{"year":2023,"runs":190,"sr":143.9},{"year":2024,"runs":267,"sr":142.8},{"year":2025,"runs":301,"sr":135.6},{"year":2026,"runs":76,"sr":118.8}],"teams":["RR","KTK","CSK","GL"],"best_season":{"year":2025,"runs":301}},"YK Pathan":{"name":"YK Pathan","type":"batter","runs":3222,"balls":2233,"sr":144.3,"sixes":161,"fours":263,"yearly":[{"year":2008,"runs":435,"sr":182.0},{"year":2009,"runs":261,"sr":139.6},{"year":2010,"runs":333,"sr":166.5},{"year":2011,"runs":283,"sr":141.5},{"year":2012,"runs":194,"sr":116.9},{"year":2013,"runs":332,"sr":138.9},{"year":2014,"runs":268,"sr":162.4},{"year":2015,"runs":312,"sr":136.2},{"year":2016,"runs":361,"sr":145.6},{"year":2017,"runs":143,"sr":124.3},{"year":2018,"runs":260,"sr":130.0},{"year":2019,"runs":40,"sr":88.9}],"teams":["RR","KKR","SRH"],"best_season":{"year":2008,"runs":435}},"Ishan Kishan":{"name":"Ishan Kishan","type":"batter","runs":3211,"balls":2281,"sr":140.8,"sixes":146,"fours":310,"yearly":[{"year":2016,"runs":42,"sr":102.4},{"year":2017,"runs":277,"sr":135.1},{"year":2018,"runs":275,"sr":149.5},{"year":2019,"runs":101,"sr":101.0},{"year":2020,"runs":516,"sr":146.2},{"year":2021,"runs":241,"sr":136.2},{"year":2022,"runs":418,"sr":120.8},{"year":2023,"runs":454,"sr":142.8},{"year":2024,"runs":320,"sr":149.5},{"year":2025,"runs":354,"sr":153.2},{"year":2026,"runs":213,"sr":190.2}],"teams":["GL","MI","SRH"],"best_season":{"year":2020,"runs":516}},"DA Miller":{"name":"DA Miller","type":"batter","runs":3156,"balls":2264,"sr":139.4,"sixes":142,"fours":228,"yearly":[{"year":2012,"runs":98,"sr":130.7},{"year":2013,"runs":418,"sr":165.2},{"year":2014,"runs":446,"sr":149.2},{"year":2015,"runs":357,"sr":133.7},{"year":2016,"runs":161,"sr":123.8},{"year":2017,"runs":83,"sr":106.4},{"year":2018,"runs":74,"sr":117.5},{"year":2019,"runs":213,"sr":130.7},{"year":2021,"runs":124,"sr":109.7},{"year":2022,"runs":481,"sr":143.6},{"year":2023,"runs":259,"sr":145.5},{"year":2024,"runs":210,"sr":151.1},{"year":2025,"runs":153,"sr":128.6},{"year":2026,"runs":79,"sr":151.9}],"teams":["PBKS","RR","GT","LSG","DC"],"best_season":{"year":2022,"runs":481}},"WP Saha":{"name":"WP Saha","type":"batter","runs":2934,"balls":2296,"sr":127.8,"sixes":87,"fours":296,"yearly":[{"year":2008,"runs":159,"sr":133.6},{"year":2009,"runs":72,"sr":175.6},{"year":2010,"runs":67,"sr":126.4},{"year":2011,"runs":68,"sr":107.9},{"year":2012,"runs":6,"sr":42.9},{"year":2013,"runs":70,"sr":125.0},{"year":2014,"runs":362,"sr":145.4},{"year":2015,"runs":249,"sr":126.4},{"year":2016,"runs":270,"sr":127.4},{"year":2017,"runs":234,"sr":125.8},{"year":2018,"runs":122,"sr":119.6},{"year":2019,"runs":86,"sr":162.3},{"year":2020,"runs":214,"sr":139.9},{"year":2021,"runs":131,"sr":94.2},{"year":2022,"runs":317,"sr":122.4},{"year":2023,"runs":371,"sr":130.2},{"year":2024,"runs":136,"sr":118.3}],"teams":["KKR","CSK","PBKS","SRH","GT"],"best_season":{"year":2023,"runs":371}}},"bowlers":{"YS Chahal":{"name":"YS Chahal","type":"bowler","wickets":224,"balls":3869,"economy":8.0,"runs_conceded":5159,"yearly":[{"year":2013,"wickets":0,"economy":8.5},{"year":2014,"wickets":12,"economy":7.02},{"year":2015,"wickets":23,"economy":8.86},{"year":2016,"wickets":21,"economy":8.16},{"year":2017,"wickets":14,"economy":7.66},{"year":2018,"wickets":12,"economy":7.26},{"year":2019,"wickets":18,"economy":7.82},{"year":2020,"wickets":21,"economy":7.08},{"year":2021,"wickets":18,"economy":7.06},{"year":2022,"wickets":27,"economy":7.75},{"year":2023,"wickets":21,"economy":8.18},{"year":2024,"wickets":18,"economy":9.41},{"year":2025,"wickets":16,"economy":9.56},{"year":2026,"wickets":3,"economy":9.77}],"teams":["MI","RCB","RR","PBKS"],"best_season":{"year":2022,"wickets":27}},"B Kumar":{"name":"B Kumar","type":"bowler","wickets":205,"balls":4342,"economy":7.72,"runs_conceded":5586,"yearly":[{"year":2011,"wickets":3,"economy":6.09},{"year":2012,"wickets":8,"economy":7.21},{"year":2013,"wickets":13,"economy":6.51},{"year":2014,"wickets":20,"economy":6.66},{"year":2015,"wickets":18,"economy":7.88},{"year":2016,"wickets":23,"economy":7.42},{"year":2017,"wickets":26,"economy":7.05},{"year":2018,"wickets":9,"economy":7.67},{"year":2019,"wickets":13,"economy":7.81},{"year":2020,"wickets":3,"economy":6.99},{"year":2021,"wickets":6,"economy":7.98},{"year":2022,"wickets":12,"economy":7.34},{"year":2023,"wickets":16,"economy":8.33},{"year":2024,"wickets":11,"economy":9.35},{"year":2025,"wickets":17,"economy":9.29},{"year":2026,"wickets":7,"economy":8.7}],"teams":["PW","SRH","RCB"],"best_season":{"year":2017,"wickets":26}},"SP Narine":{"name":"SP Narine","type":"bowler","wickets":195,"balls":4441,"economy":6.8,"runs_conceded":5036,"yearly":[{"year":2012,"wickets":24,"economy":5.48},{"year":2013,"wickets":22,"economy":5.47},{"year":2014,"wickets":21,"economy":6.43},{"year":2015,"wickets":7,"economy":7.31},{"year":2016,"wickets":11,"economy":7.12},{"year":2017,"wickets":10,"economy":6.98},{"year":2018,"wickets":17,"economy":7.66},{"year":2019,"wickets":10,"economy":7.83},{"year":2020,"wickets":5,"economy":7.95},{"year":2021,"wickets":16,"economy":6.45},{"year":2022,"wickets":9,"economy":5.57},{"year":2023,"wickets":11,"economy":7.98},{"year":2024,"wickets":17,"economy":6.69},{"year":2025,"wickets":12,"economy":7.8},{"year":2026,"wickets":3,"economy":6.87}],"teams":["KKR"],"best_season":{"year":2012,"wickets":24}},"PP Chawla":{"name":"PP Chawla","type":"bowler","wickets":192,"balls":3850,"economy":7.96,"runs_conceded":5108,"yearly":[{"year":2008,"wickets":17,"economy":8.31},{"year":2009,"wickets":12,"economy":6.87},{"year":2010,"wickets":12,"economy":7.49},{"year":2011,"wickets":16,"economy":8.13},{"year":2012,"wickets":16,"economy":7.35},{"year":2013,"wickets":11,"economy":7.17},{"year":2014,"wickets":14,"economy":7.67},{"year":2015,"wickets":11,"economy":7.69},{"year":2016,"wickets":11,"economy":7.73},{"year":2017,"wickets":6,"economy":8.95},{"year":2018,"wickets":14,"economy":8.41},{"year":2019,"wickets":10,"economy":8.97},{"year":2020,"wickets":6,"economy":9.1},{"year":2021,"wickets":1,"economy":9.5},{"year":2023,"wickets":22,"economy":8.11},{"year":2024,"wickets":13,"economy":8.91}],"teams":["PBKS","KKR","CSK","MI"],"best_season":{"year":2023,"wickets":22}},"R Ashwin":{"name":"R Ashwin","type":"bowler","wickets":188,"balls":4710,"economy":7.2,"runs_conceded":5652,"yearly":[{"year":2009,"wickets":2,"economy":3.25},{"year":2010,"wickets":13,"economy":6.1},{"year":2011,"wickets":20,"economy":6.16},{"year":2012,"wickets":14,"economy":6.55},{"year":2013,"wickets":15,"economy":6.72},{"year":2014,"wickets":16,"economy":7.3},{"year":2015,"wickets":10,"economy":5.85},{"year":2016,"wickets":10,"economy":7.25},{"year":2018,"wickets":10,"economy":8.09},{"year":2019,"wickets":15,"economy":7.27},{"year":2020,"wickets":13,"economy":7.67},{"year":2021,"wickets":7,"economy":7.41},{"year":2022,"wickets":12,"economy":7.51},{"year":2023,"wickets":15,"economy":7.51},{"year":2024,"wickets":9,"economy":8.49},{"year":2025,"wickets":7,"economy":9.13}],"teams":["CSK","RPS","PBKS","DC","RR"],"best_season":{"year":2011,"wickets":20}},"JJ Bumrah":{"name":"JJ Bumrah","type":"bowler","wickets":186,"balls":3473,"economy":7.3,"runs_conceded":4223,"yearly":[{"year":2013,"wickets":3,"economy":10.0},{"year":2014,"wickets":5,"economy":7.59},{"year":2015,"wickets":3,"economy":12.27},{"year":2016,"wickets":15,"economy":7.81},{"year":2017,"wickets":20,"economy":7.36},{"year":2018,"wickets":17,"economy":6.89},{"year":2019,"wickets":20,"economy":6.69},{"year":2020,"wickets":29,"economy":6.77},{"year":2021,"wickets":21,"economy":7.45},{"year":2022,"wickets":15,"economy":7.18},{"year":2024,"wickets":20,"economy":6.48},{"year":2025,"wickets":18,"economy":6.68},{"year":2026,"wickets":0,"economy":8.63}],"teams":["MI"],"best_season":{"year":2020,"wickets":29}},"DJ Bravo":{"name":"DJ Bravo","type":"bowler","wickets":183,"balls":3120,"economy":8.38,"runs_conceded":4360,"yearly":[{"year":2008,"wickets":11,"economy":8.14},{"year":2009,"wickets":11,"economy":7.81},{"year":2010,"wickets":4,"economy":8.71},{"year":2011,"wickets":6,"economy":7.85},{"year":2012,"wickets":15,"economy":8.01},{"year":2013,"wickets":32,"economy":7.95},{"year":2015,"wickets":26,"economy":8.14},{"year":2016,"wickets":17,"economy":8.82},{"year":2018,"wickets":14,"economy":9.96},{"year":2019,"wickets":11,"economy":8.02},{"year":2020,"wickets":6,"economy":8.57},{"year":2021,"wickets":14,"economy":7.81},{"year":2022,"wickets":16,"economy":8.71}],"teams":["MI","CSK","GL"],"best_season":{"year":2013,"wickets":32}},"A Mishra":{"name":"A Mishra","type":"bowler","wickets":174,"balls":3371,"economy":7.38,"runs_conceded":4145,"yearly":[{"year":2008,"wickets":11,"economy":6.96},{"year":2009,"wickets":14,"economy":6.97},{"year":2010,"wickets":17,"economy":6.85},{"year":2011,"wickets":19,"economy":6.71},{"year":2012,"wickets":13,"economy":8.02},{"year":2013,"wickets":21,"economy":6.35},{"year":2014,"wickets":7,"economy":9.07},{"year":2015,"wickets":9,"economy":7.72},{"year":2016,"wickets":13,"economy":7.48},{"year":2017,"wickets":10,"economy":8.83},{"year":2018,"wickets":12,"economy":7.14},{"year":2019,"wickets":11,"economy":6.75},{"year":2020,"wickets":3,"economy":7.2},{"year":2021,"wickets":6,"economy":7.79},{"year":2023,"wickets":7,"economy":7.84},{"year":2024,"wickets":1,"economy":10.0}],"teams":["DC","DCH","SRH","LSG"],"best_season":{"year":2013,"wickets":21}},"RA Jadeja":{"name":"RA Jadeja","type":"bowler","wickets":173,"balls":4098,"economy":7.68,"runs_conceded":5245,"yearly":[{"year":2008,"wickets":0,"economy":9.69},{"year":2009,"wickets":6,"economy":6.47},{"year":2011,"wickets":8,"economy":7.26},{"year":2012,"wickets":12,"economy":7.8},{"year":2013,"wickets":13,"economy":7.48},{"year":2014,"wickets":19,"economy":8.15},{"year":2015,"wickets":11,"economy":7.73},{"year":2016,"wickets":8,"economy":7.74},{"year":2017,"wickets":5,"economy":9.18},{"year":2018,"wickets":11,"economy":7.39},{"year":2019,"wickets":15,"economy":6.35},{"year":2020,"wickets":6,"economy":8.75},{"year":2021,"wickets":13,"economy":7.06},{"year":2022,"wickets":5,"economy":7.52},{"year":2023,"wickets":20,"economy":7.56},{"year":2024,"wickets":8,"economy":7.85},{"year":2025,"wickets":10,"economy":8.56},{"year":2026,"wickets":3,"economy":8.14}],"teams":["RR","KTK","CSK","GL"],"best_season":{"year":2023,"wickets":20}},"SL Malinga":{"name":"SL Malinga","type":"bowler","wickets":170,"balls":2827,"economy":7.14,"runs_conceded":3366,"yearly":[{"year":2009,"wickets":18,"economy":6.3},{"year":2010,"wickets":15,"economy":7.02},{"year":2011,"wickets":28,"economy":5.95},{"year":2012,"wickets":22,"economy":6.31},{"year":2013,"wickets":20,"economy":7.16},{"year":2014,"wickets":16,"economy":6.46},{"year":2015,"wickets":24,"economy":7.4},{"year":2017,"wickets":11,"economy":8.52},{"year":2019,"wickets":16,"economy":9.77}],"teams":["MI"],"best_season":{"year":2011,"wickets":28}},"Rashid Khan":{"name":"Rashid Khan","type":"bowler","wickets":163,"balls":3298,"economy":7.08,"runs_conceded":3891,"yearly":[{"year":2017,"wickets":17,"economy":6.63},{"year":2018,"wickets":21,"economy":6.74},{"year":2019,"wickets":17,"economy":6.38},{"year":2020,"wickets":20,"economy":5.34},{"year":2021,"wickets":18,"economy":6.67},{"year":2022,"wickets":19,"economy":6.6},{"year":2023,"wickets":27,"economy":8.24},{"year":2024,"wickets":10,"economy":8.4},{"year":2025,"wickets":9,"economy":9.35},{"year":2026,"wickets":5,"economy":6.88}],"teams":["SRH","GT"],"best_season":{"year":2023,"wickets":27}},"HV Patel":{"name":"HV Patel","type":"bowler","wickets":151,"balls":2470,"economy":8.92,"runs_conceded":3673,"yearly":[{"year":2012,"wickets":9,"economy":8.29},{"year":2014,"wickets":4,"economy":10.27},{"year":2015,"wickets":17,"economy":7.48},{"year":2016,"wickets":1,"economy":10.5},{"year":2017,"wickets":3,"economy":10.75},{"year":2018,"wickets":7,"economy":9.54},{"year":2019,"wickets":2,"economy":9.62},{"year":2020,"wickets":3,"economy":8.93},{"year":2021,"wickets":32,"economy":8.15},{"year":2022,"wickets":19,"economy":7.66},{"year":2023,"wickets":14,"economy":9.66},{"year":2024,"wickets":24,"economy":9.73},{"year":2025,"wickets":16,"economy":9.81},{"year":2026,"wickets":0,"economy":12.26}],"teams":["RCB","DC","PBKS","SRH"],"best_season":{"year":2021,"wickets":32}},"Sandeep Sharma":{"name":"Sandeep Sharma","type":"bowler","wickets":151,"balls":3145,"economy":8.13,"runs_conceded":4264,"yearly":[{"year":2013,"wickets":8,"economy":7.44},{"year":2014,"wickets":18,"economy":8.81},{"year":2015,"wickets":13,"economy":7.0},{"year":2016,"wickets":15,"economy":7.32},{"year":2017,"wickets":17,"economy":8.29},{"year":2018,"wickets":12,"economy":7.57},{"year":2019,"wickets":12,"economy":8.25},{"year":2020,"wickets":14,"economy":7.19},{"year":2021,"wickets":3,"economy":8.64},{"year":2022,"wickets":2,"economy":7.65},{"year":2023,"wickets":10,"economy":8.61},{"year":2024,"wickets":13,"economy":8.18},{"year":2025,"wickets":9,"economy":10.06},{"year":2026,"wickets":5,"economy":10.86}],"teams":["PBKS","SRH","RR"],"best_season":{"year":2014,"wickets":18}},"Harbhajan Singh":{"name":"Harbhajan Singh","type":"bowler","wickets":150,"balls":3416,"economy":7.08,"runs_conceded":4030,"yearly":[{"year":2008,"wickets":5,"economy":8.2},{"year":2009,"wickets":12,"economy":5.82},{"year":2010,"wickets":17,"economy":7.05},{"year":2011,"wickets":14,"economy":6.98},{"year":2012,"wickets":6,"economy":7.11},{"year":2013,"wickets":24,"economy":6.51},{"year":2014,"wickets":14,"economy":6.47},{"year":2015,"wickets":18,"economy":7.82},{"year":2016,"wickets":9,"economy":8.0},{"year":2017,"wickets":8,"economy":6.49},{"year":2018,"wickets":7,"economy":8.48},{"year":2019,"wickets":16,"economy":7.09},{"year":2021,"wickets":0,"economy":9.0}],"teams":["MI","CSK","KKR"],"best_season":{"year":2013,"wickets":24}},"TA Boult":{"name":"TA Boult","type":"bowler","wickets":144,"balls":2741,"economy":8.48,"runs_conceded":3872,"yearly":[{"year":2015,"wickets":9,"economy":8.43},{"year":2016,"wickets":1,"economy":9.75},{"year":2017,"wickets":5,"economy":9.06},{"year":2018,"wickets":18,"economy":8.85},{"year":2019,"wickets":5,"economy":8.58},{"year":2020,"wickets":25,"economy":8.14},{"year":2021,"wickets":13,"economy":7.91},{"year":2022,"wickets":16,"economy":7.94},{"year":2023,"wickets":13,"economy":8.21},{"year":2024,"wickets":16,"economy":8.31},{"year":2025,"wickets":22,"economy":8.97},{"year":2026,"wickets":1,"economy":12.22}],"teams":["SRH","KKR","DC","MI","RR"],"best_season":{"year":2020,"wickets":25}},"UT Yadav":{"name":"UT Yadav","type":"bowler","wickets":144,"balls":3056,"economy":8.51,"runs_conceded":4332,"yearly":[{"year":2010,"wickets":6,"economy":7.67},{"year":2011,"wickets":2,"economy":9.39},{"year":2012,"wickets":19,"economy":7.43},{"year":2013,"wickets":16,"economy":8.89},{"year":2014,"wickets":11,"economy":8.16},{"year":2015,"wickets":10,"economy":9.1},{"year":2016,"wickets":10,"economy":9.0},{"year":2017,"wickets":17,"economy":8.45},{"year":2018,"wickets":20,"economy":7.86},{"year":2019,"wickets":8,"economy":9.81},{"year":2020,"wickets":0,"economy":11.86},{"year":2022,"wickets":16,"economy":7.06},{"year":2023,"wickets":1,"economy":9.95},{"year":2024,"wickets":8,"economy":10.0}],"teams":["DC","KKR","RCB","GT"],"best_season":{"year":2018,"wickets":20}},"Mohammed Shami":{"name":"Mohammed Shami","type":"bowler","wickets":137,"balls":2728,"economy":8.55,"runs_conceded":3887,"yearly":[{"year":2013,"wickets":1,"economy":8.67},{"year":2014,"wickets":7,"economy":8.39},{"year":2016,"wickets":5,"economy":9.7},{"year":2017,"wickets":5,"economy":9.35},{"year":2018,"wickets":3,"economy":10.41},{"year":2019,"wickets":19,"economy":8.69},{"year":2020,"wickets":20,"economy":8.51},{"year":2021,"wickets":19,"economy":7.5},{"year":2022,"wickets":20,"economy":8.0},{"year":2023,"wickets":28,"economy":8.03},{"year":2025,"wickets":6,"economy":11.23},{"year":2026,"wickets":4,"economy":6.84}],"teams":["KKR","DC","PBKS","GT","SRH","LSG"],"best_season":{"year":2023,"wickets":28}},"MM Sharma":{"name":"MM Sharma","type":"bowler","wickets":134,"balls":2403,"economy":8.77,"runs_conceded":3513,"yearly":[{"year":2013,"wickets":20,"economy":6.43},{"year":2014,"wickets":23,"economy":8.4},{"year":2015,"wickets":14,"economy":8.44},{"year":2016,"wickets":13,"economy":8.39},{"year":2017,"wickets":13,"economy":8.98},{"year":2018,"wickets":7,"economy":10.85},{"year":2019,"wickets":1,"economy":9.0},{"year":2020,"wickets":1,"economy":11.25},{"year":2023,"wickets":27,"economy":8.17},{"year":2024,"wickets":13,"economy":10.9},{"year":2025,"wickets":2,"economy":10.28}],"teams":["CSK","PBKS","DC","GT"],"best_season":{"year":2023,"wickets":27}},"AR Patel":{"name":"AR Patel","type":"bowler","wickets":131,"balls":3405,"economy":7.38,"runs_conceded":4187,"yearly":[{"year":2014,"wickets":17,"economy":6.14},{"year":2015,"wickets":13,"economy":8.4},{"year":2016,"wickets":13,"economy":8.11},{"year":2017,"wickets":15,"economy":7.54},{"year":2018,"wickets":3,"economy":8.38},{"year":2019,"wickets":10,"economy":7.14},{"year":2020,"wickets":9,"economy":6.41},{"year":2021,"wickets":15,"economy":6.64},{"year":2022,"wickets":6,"economy":7.47},{"year":2023,"wickets":11,"economy":7.19},{"year":2024,"wickets":11,"economy":7.66},{"year":2025,"wickets":5,"economy":8.69},{"year":2026,"wickets":3,"economy":7.86}],"teams":["PBKS","DC"],"best_season":{"year":2014,"wickets":17}},"K Rabada":{"name":"K Rabada","type":"bowler","wickets":126,"balls":2001,"economy":8.7,"runs_conceded":2903,"yearly":[{"year":2017,"wickets":6,"economy":8.81},{"year":2019,"wickets":26,"economy":7.81},{"year":2020,"wickets":32,"economy":8.31},{"year":2021,"wickets":15,"economy":8.14},{"year":2022,"wickets":23,"economy":8.46},{"year":2023,"wickets":7,"economy":10.09},{"year":2024,"wickets":11,"economy":8.86},{"year":2025,"wickets":2,"economy":11.57},{"year":2026,"wickets":4,"economy":10.8}],"teams":["DC","PBKS","GT"],"best_season":{"year":2020,"wickets":32}},"AD Russell":{"name":"AD Russell","type":"bowler","wickets":123,"balls":1806,"economy":9.51,"runs_conceded":2863,"yearly":[{"year":2012,"wickets":1,"economy":10.06},{"year":2013,"wickets":0,"economy":9.71},{"year":2014,"wickets":1,"economy":10.4},{"year":2015,"wickets":14,"economy":7.97},{"year":2016,"wickets":15,"economy":7.97},{"year":2018,"wickets":13,"economy":9.38},{"year":2019,"wickets":11,"economy":9.51},{"year":2020,"wickets":6,"economy":9.72},{"year":2021,"wickets":11,"economy":9.89},{"year":2022,"wickets":17,"economy":9.87},{"year":2023,"wickets":7,"economy":11.34},{"year":2024,"wickets":19,"economy":10.06},{"year":2025,"wickets":8,"economy":11.94}],"teams":["DC","KKR"],"best_season":{"year":2024,"wickets":19}},"JD Unadkat":{"name":"JD Unadkat","type":"bowler","wickets":115,"balls":2351,"economy":8.94,"runs_conceded":3504,"yearly":[{"year":2010,"wickets":4,"economy":8.23},{"year":2011,"wickets":6,"economy":8.33},{"year":2012,"wickets":0,"economy":10.67},{"year":2013,"wickets":13,"economy":7.55},{"year":2014,"wickets":10,"economy":8.66},{"year":2015,"wickets":0,"economy":10.0},{"year":2016,"wickets":0,"economy":16.33},{"year":2017,"wickets":24,"economy":7.03},{"year":2018,"wickets":11,"economy":9.66},{"year":2019,"wickets":10,"economy":10.66},{"year":2020,"wickets":4,"economy":9.91},{"year":2021,"wickets":4,"economy":7.64},{"year":2022,"wickets":6,"economy":9.5},{"year":2023,"wickets":0,"economy":11.5},{"year":2024,"wickets":8,"economy":10.24},{"year":2025,"wickets":11,"economy":7.34},{"year":2026,"wickets":4,"economy":10.91}],"teams":["KKR","RCB","DC","RPS","RR","MI","LSG","SRH"],"best_season":{"year":2017,"wickets":24}},"SN Thakur":{"name":"SN Thakur","type":"bowler","wickets":115,"balls":2154,"economy":9.57,"runs_conceded":3434,"yearly":[{"year":2015,"wickets":1,"economy":12.67},{"year":2017,"wickets":11,"economy":8.25},{"year":2018,"wickets":16,"economy":9.24},{"year":2019,"wickets":8,"economy":9.37},{"year":2020,"wickets":10,"economy":8.51},{"year":2021,"wickets":21,"economy":8.81},{"year":2022,"wickets":15,"economy":9.79},{"year":2023,"wickets":7,"economy":10.48},{"year":2024,"wickets":5,"economy":9.76},{"year":2025,"wickets":15,"economy":11.03},{"year":2026,"wickets":6,"economy":13.57}],"teams":["PBKS","RPS","CSK","DC","KKR","LSG","MI"],"best_season":{"year":2021,"wickets":21}},"Mohammed Siraj":{"name":"Mohammed Siraj","type":"bowler","wickets":113,"balls":2384,"economy":8.77,"runs_conceded":3483,"yearly":[{"year":2017,"wickets":10,"economy":9.22},{"year":2018,"wickets":12,"economy":8.95},{"year":2019,"wickets":7,"economy":9.55},{"year":2020,"wickets":11,"economy":8.69},{"year":2021,"wickets":11,"economy":6.79},{"year":2022,"wickets":9,"economy":10.08},{"year":2023,"wickets":19,"economy":7.5},{"year":2024,"wickets":15,"economy":9.19},{"year":2025,"wickets":16,"economy":9.25},{"year":2026,"wickets":3,"economy":9.57}],"teams":["SRH","RCB","GT"],"best_season":{"year":2023,"wickets":19}},"A Nehra":{"name":"A Nehra","type":"bowler","wickets":106,"balls":1908,"economy":7.85,"runs_conceded":2495,"yearly":[{"year":2008,"wickets":12,"economy":7.76},{"year":2009,"wickets":19,"economy":6.78},{"year":2010,"wickets":6,"economy":6.86},{"year":2012,"wickets":11,"economy":8.38},{"year":2013,"wickets":11,"economy":8.78},{"year":2014,"wickets":8,"economy":9.47},{"year":2015,"wickets":22,"economy":7.24},{"year":2016,"wickets":9,"economy":7.65},{"year":2017,"wickets":8,"economy":9.31}],"teams":["MI","DC","PW","CSK","SRH"],"best_season":{"year":2015,"wickets":22}},"Kuldeep Yadav":{"name":"Kuldeep Yadav","type":"bowler","wickets":105,"balls":2142,"economy":8.14,"runs_conceded":2906,"yearly":[{"year":2016,"wickets":6,"economy":8.33},{"year":2017,"wickets":12,"economy":8.29},{"year":2018,"wickets":17,"economy":8.14},{"year":2019,"wickets":4,"economy":8.67},{"year":2020,"wickets":1,"economy":7.67},{"year":2022,"wickets":21,"economy":8.44},{"year":2023,"wickets":10,"economy":7.37},{"year":2024,"wickets":16,"economy":8.65},{"year":2025,"wickets":15,"economy":7.36},{"year":2026,"wickets":3,"economy":9.85}],"teams":["KKR","DC"],"best_season":{"year":2022,"wickets":21}},"R Vinay Kumar":{"name":"R Vinay Kumar","type":"bowler","wickets":105,"balls":2127,"economy":8.42,"runs_conceded":2986,"yearly":[{"year":2008,"wickets":5,"economy":7.91},{"year":2009,"wickets":9,"economy":8.38},{"year":2010,"wickets":16,"economy":8.58},{"year":2011,"wickets":12,"economy":7.5},{"year":2012,"wickets":19,"economy":8.6},{"year":2013,"wickets":23,"economy":8.39},{"year":2014,"wickets":7,"economy":8.78},{"year":2015,"wickets":7,"economy":8.46},{"year":2016,"wickets":3,"economy":7.11},{"year":2017,"wickets":2,"economy":10.33},{"year":2018,"wickets":2,"economy":16.96}],"teams":["RCB","KTK","KKR","MI"],"best_season":{"year":2013,"wickets":23}},"Z Khan":{"name":"Z Khan","type":"bowler","wickets":103,"balls":2200,"economy":7.59,"runs_conceded":2782,"yearly":[{"year":2008,"wickets":14,"economy":8.5},{"year":2009,"wickets":6,"economy":6.76},{"year":2010,"wickets":15,"economy":7.78},{"year":2011,"wickets":14,"economy":7.71},{"year":2012,"wickets":17,"economy":7.55},{"year":2013,"wickets":5,"economy":7.83},{"year":2014,"wickets":5,"economy":6.54},{"year":2015,"wickets":7,"economy":6.46},{"year":2016,"wickets":10,"economy":7.72},{"year":2017,"wickets":10,"economy":7.79}],"teams":["RCB","MI","DC"],"best_season":{"year":2012,"wickets":17}},"Arshdeep Singh":{"name":"Arshdeep Singh","type":"bowler","wickets":102,"balls":1822,"economy":9.03,"runs_conceded":2741,"yearly":[{"year":2019,"wickets":3,"economy":10.9},{"year":2020,"wickets":9,"economy":8.78},{"year":2021,"wickets":18,"economy":8.27},{"year":2022,"wickets":10,"economy":7.7},{"year":2023,"wickets":17,"economy":9.7},{"year":2024,"wickets":19,"economy":10.03},{"year":2025,"wickets":21,"economy":8.88},{"year":2026,"wickets":5,"economy":9.5}],"teams":["PBKS"],"best_season":{"year":2025,"wickets":21}},"CV Varun":{"name":"CV Varun","type":"bowler","wickets":100,"balls":1942,"economy":7.69,"runs_conceded":2490,"yearly":[{"year":2019,"wickets":1,"economy":11.67},{"year":2020,"wickets":17,"economy":6.85},{"year":2021,"wickets":18,"economy":6.59},{"year":2022,"wickets":6,"economy":8.51},{"year":2023,"wickets":20,"economy":8.15},{"year":2024,"wickets":21,"economy":8.04},{"year":2025,"wickets":17,"economy":7.66},{"year":2026,"wickets":0,"economy":11.67}],"teams":["PBKS","KKR"],"best_season":{"year":2024,"wickets":21}}},"venues":{"Wankhede Stadium":{"name":"Wankhede Stadium","matches":128,"avg_first_innings":171.6,"field_first_pct":76.6,"bat_first_pct":23.4,"bat_first_win_pct":43.3,"field_first_win_pct":55.1,"first_year":2008,"latest_year":2026,"top_totals":[{"team":"RCB","runs":240},{"team":"RCB","runs":235},{"team":"MI","runs":234}],"city":"Mumbai"},"Eden Gardens":{"name":"Eden Gardens","matches":103,"avg_first_innings":167.9,"field_first_pct":67.0,"bat_first_pct":33.0,"bat_first_win_pct":38.2,"field_first_win_pct":56.5,"first_year":2008,"latest_year":2026,"top_totals":[{"team":"PBKS","runs":262},{"team":"KKR","runs":261},{"team":"LSG","runs":238}],"city":"Kolkata"},"M Chinnaswamy Stadium":{"name":"M Chinnaswamy Stadium","matches":102,"avg_first_innings":173.7,"field_first_pct":91.2,"bat_first_pct":8.8,"bat_first_win_pct":44.4,"field_first_win_pct":52.7,"first_year":2008,"latest_year":2026,"top_totals":[{"team":"SRH","runs":287},{"team":"RCB","runs":263},{"team":"RCB","runs":262}],"city":"Bengaluru"},"Arun Jaitley Stadium":{"name":"Arun Jaitley Stadium","matches":99,"avg_first_innings":172.1,"field_first_pct":62.6,"bat_first_pct":37.4,"bat_first_win_pct":48.6,"field_first_win_pct":50.0,"first_year":2008,"latest_year":2026,"top_totals":[{"team":"SRH","runs":278},{"team":"SRH","runs":266},{"team":"DC","runs":257}],"city":"Delhi"},"MA Chidambaram Stadium":{"name":"MA Chidambaram Stadium","matches":94,"avg_first_innings":165.2,"field_first_pct":47.9,"bat_first_pct":52.1,"bat_first_win_pct":55.1,"field_first_win_pct":44.4,"first_year":2008,"latest_year":2026,"top_totals":[{"team":"CSK","runs":246},{"team":"RR","runs":223},{"team":"CSK","runs":222}],"city":"Chennai"},"Rajiv Gandhi International Stadium":{"name":"Rajiv Gandhi International Stadium","matches":85,"avg_first_innings":165.4,"field_first_pct":57.6,"bat_first_pct":42.4,"bat_first_win_pct":27.8,"field_first_win_pct":44.9,"first_year":2008,"latest_year":2026,"top_totals":[{"team":"SRH","runs":286},{"team":"SRH","runs":277},{"team":"SRH","runs":247}],"city":"Hyderabad"},"Sawai Mansingh Stadium":{"name":"Sawai Mansingh Stadium","matches":64,"avg_first_innings":165.5,"field_first_pct":57.8,"bat_first_pct":42.2,"bat_first_win_pct":40.7,"field_first_win_pct":67.6,"first_year":2008,"latest_year":2025,"top_totals":[{"team":"PBKS","runs":219},{"team":"SRH","runs":217},{"team":"MI","runs":217}],"city":"Jaipur"},"Punjab Cricket Association IS Bindra Stadium":{"name":"Punjab Cricket Association IS Bindra Stadium","matches":61,"avg_first_innings":168.3,"field_first_pct":72.1,"bat_first_pct":27.9,"bat_first_win_pct":35.3,"field_first_win_pct":52.3,"first_year":2008,"latest_year":2023,"top_totals":[{"team":"LSG","runs":257},{"team":"CSK","runs":240},{"team":"PBKS","runs":221}],"city":"Chandigarh"},"Maharashtra Cricket Association Stadium":{"name":"Maharashtra Cricket Association Stadium","matches":51,"avg_first_innings":162.4,"field_first_pct":62.7,"bat_first_pct":37.3,"bat_first_win_pct":63.2,"field_first_win_pct":50.0,"first_year":2012,"latest_year":2022,"top_totals":[{"team":"CSK","runs":211},{"team":"RR","runs":210},{"team":"DC","runs":205}],"city":"Pune"},"Narendra Modi Stadium, Ahmedabad":{"name":"Narendra Modi Stadium, Ahmedabad","matches":46,"avg_first_innings":181.0,"field_first_pct":71.7,"bat_first_pct":28.3,"bat_first_win_pct":46.2,"field_first_win_pct":45.5,"first_year":2010,"latest_year":2026,"top_totals":[{"team":"PBKS","runs":243},{"team":"LSG","runs":235},{"team":"GT","runs":233}],"city":"Ahmedabad"},"Dubai International Cricket Stadium":{"name":"Dubai International Cricket Stadium","matches":46,"avg_first_innings":163.8,"field_first_pct":58.7,"bat_first_pct":41.3,"bat_first_win_pct":36.8,"field_first_win_pct":40.7,"first_year":2014,"latest_year":2021,"top_totals":[{"team":"SRH","runs":219},{"team":"PBKS","runs":206},{"team":"MI","runs":201}],"city":"Unknown"},"Dr DY Patil Sports Academy":{"name":"Dr DY Patil Sports Academy","matches":37,"avg_first_innings":159.6,"field_first_pct":73.0,"bat_first_pct":27.0,"bat_first_win_pct":50.0,"field_first_win_pct":55.6,"first_year":2008,"latest_year":2022,"top_totals":[{"team":"CSK","runs":216},{"team":"LSG","runs":210},{"team":"CSK","runs":208}],"city":"Mumbai"},"Sheikh Zayed Stadium":{"name":"Sheikh Zayed Stadium","matches":29,"avg_first_innings":158.9,"field_first_pct":48.3,"bat_first_pct":51.7,"bat_first_win_pct":40.0,"field_first_win_pct":57.1,"first_year":2014,"latest_year":2020,"top_totals":[{"team":"PBKS","runs":206},{"team":"CSK","runs":205},{"team":"RR","runs":196}],"city":"Abu Dhabi"},"Sharjah Cricket Stadium":{"name":"Sharjah Cricket Stadium","matches":28,"avg_first_innings":159.0,"field_first_pct":71.4,"bat_first_pct":28.6,"bat_first_win_pct":37.5,"field_first_win_pct":65.0,"first_year":2014,"latest_year":2021,"top_totals":[{"team":"DC","runs":228},{"team":"RR","runs":226},{"team":"PBKS","runs":223}],"city":"Unknown"},"Brabourne Stadium":{"name":"Brabourne Stadium","matches":27,"avg_first_innings":178.5,"field_first_pct":66.7,"bat_first_pct":33.3,"bat_first_win_pct":55.6,"field_first_win_pct":50.0,"first_year":2010,"latest_year":2022,"top_totals":[{"team":"RR","runs":217},{"team":"DC","runs":215},{"team":"MI","runs":212}],"city":"Mumbai"},"Bharat Ratna Shri Atal Bihari Vajpayee Ekana Cricket Stadium, Lucknow":{"name":"Bharat Ratna Shri Atal Bihari Vajpayee Ekana Cricket Stadium, Lucknow","matches":24,"avg_first_innings":173.5,"field_first_pct":75.0,"bat_first_pct":25.0,"bat_first_win_pct":66.7,"field_first_win_pct":66.7,"first_year":2023,"latest_year":2026,"top_totals":[{"team":"KKR","runs":235},{"team":"SRH","runs":231},{"team":"RCB","runs":230}],"city":"Lucknow"},"Dr. Y.S. Rajasekhara Reddy ACA-VDCA Cricket Stadium":{"name":"Dr. Y.S. Rajasekhara Reddy ACA-VDCA Cricket Stadium","matches":17,"avg_first_innings":169.5,"field_first_pct":52.9,"bat_first_pct":47.1,"bat_first_win_pct":50.0,"field_first_win_pct":55.6,"first_year":2012,"latest_year":2025,"top_totals":[{"team":"KKR","runs":272},{"team":"DC","runs":211},{"team":"LSG","runs":209}],"city":"Visakhapatnam"},"Kingsmead":{"name":"Kingsmead","matches":15,"avg_first_innings":152.0,"field_first_pct":33.3,"bat_first_pct":66.7,"bat_first_win_pct":60.0,"field_first_win_pct":60.0,"first_year":2009,"latest_year":2009,"top_totals":[{"team":"RR","runs":211},{"team":"DC","runs":189},{"team":"CSK","runs":180}],"city":"Durban"},"Himachal Pradesh Cricket Association Stadium":{"name":"Himachal Pradesh Cricket Association Stadium","matches":15,"avg_first_innings":183.1,"field_first_pct":86.7,"bat_first_pct":13.3,"bat_first_win_pct":50.0,"field_first_win_pct":38.5,"first_year":2010,"latest_year":2025,"top_totals":[{"team":"RCB","runs":241},{"team":"PBKS","runs":236},{"team":"PBKS","runs":232}],"city":"Dharamsala"},"Maharaja Yadavindra Singh International Cricket Stadium, Mullanpur":{"name":"Maharaja Yadavindra Singh International Cricket Stadium, Mullanpur","matches":13,"avg_first_innings":172.2,"field_first_pct":69.2,"bat_first_pct":30.8,"bat_first_win_pct":75.0,"field_first_win_pct":66.7,"first_year":2024,"latest_year":2026,"top_totals":[{"team":"MI","runs":228},{"team":"PBKS","runs":223},{"team":"SRH","runs":219}],"city":"Mohali"}}};
+
+// ============================================================
+// STATE
+// ============================================================
+const state = {
+  page: 'overview',
+  params: {},
+  season: 'all',
+};
+
+const NAV_ITEMS = [
+  { id: 'overview', label: 'Overview', icon: '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>' },
+  { id: 'teams', label: 'Teams', icon: '<circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><circle cx="17" cy="7" r="3" fill="none"/>' },
+  { id: 'players', label: 'Players', icon: '<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>' },
+  { id: 'venues', label: 'Venues', icon: '<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>' },
+  { id: 'about', label: 'About', icon: '<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>' },
+];
+
+// ============================================================
+// UTILS
+// ============================================================
+const fmt = n => Number(n).toLocaleString('en-IN');
+const slug = s => s.replace(/[^a-zA-Z0-9]/g, '-').replace(/-+/g, '-').toLowerCase();
+const $ = id => document.getElementById(id);
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
+
+// Build slug → name maps for player routing
+const BATTER_SLUGS = {};
+Object.keys(DATA.batters).forEach(n => BATTER_SLUGS[slug(n)] = n);
+const BOWLER_SLUGS = {};
+Object.keys(DATA.bowlers).forEach(n => BOWLER_SLUGS[slug(n)] = n);
+const VENUE_SLUGS = {};
+Object.keys(DATA.venues).forEach(n => VENUE_SLUGS[slug(n)] = n);
+
+// Avatar colors based on name hash
+function avatarBg(name) {
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) | 0;
+  const palette = ['#ff3b41', '#ffb648', '#4cc9f0', '#a855f7', '#4ade80', '#EA1A85', '#FF822A', '#3496FE'];
+  return palette[Math.abs(h) % palette.length];
+}
+function initials(name) {
+  const parts = name.split(' ').filter(Boolean);
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
+// ============================================================
+// CHART HELPERS
+// ============================================================
+Chart.defaults.font.family = "'JetBrains Mono', monospace";
+Chart.defaults.font.size = 10;
+Chart.defaults.color = '#a8aab5';
+const TIP = {
+  backgroundColor: '#1a1c25', titleColor: '#f4f4f6', bodyColor: '#a8aab5',
+  borderColor: '#2a2d38', borderWidth: 1, padding: 10,
+  titleFont: { family: "'Bricolage Grotesque'", size: 12, weight: '700' },
+  bodyFont: { family: "'JetBrains Mono'", size: 11 },
+  displayColors: false, cornerRadius: 6
+};
+function lineChart(canvas, labels, values, color, suffix='') {
+  return new Chart(canvas, {
+    type: 'line',
+    data: { labels, datasets: [{
+      data: values, borderColor: color,
+      backgroundColor: ctx => { const g = ctx.chart.ctx.createLinearGradient(0,0,0,260); g.addColorStop(0, color + '4d'); g.addColorStop(1, color + '00'); return g; },
+      fill: true, tension: 0.35, borderWidth: 2.5,
+      pointRadius: 0, pointHoverRadius: 6, pointHoverBackgroundColor: color, pointHoverBorderColor: '#fff', pointHoverBorderWidth: 2
+    }]},
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { ...TIP, callbacks: { label: c => c.parsed.y + suffix } } },
+      scales: {
+        x: { grid: { display: false }, border: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 8 } },
+        y: { grid: { color: 'rgba(42,45,56,0.4)' }, border: { display: false } }
+      }
+    }
+  });
+}
+function barChart(canvas, labels, values, color1, color2, suffix='') {
+  return new Chart(canvas, {
+    type: 'bar',
+    data: { labels, datasets: [{
+      data: values,
+      backgroundColor: ctx => { const g = ctx.chart.ctx.createLinearGradient(0,0,0,260); g.addColorStop(0, color1); g.addColorStop(1, color2); return g; },
+      borderRadius: 4, borderSkipped: false
+    }]},
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { ...TIP, callbacks: { label: c => fmt(c.parsed.y) + suffix } } },
+      scales: {
+        x: { grid: { display: false }, border: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 8 } },
+        y: { grid: { color: 'rgba(42,45,56,0.4)' }, border: { display: false }, beginAtZero: true }
+      }
+    }
+  });
+}
+
+// ============================================================
+// ROUTER
+// ============================================================
+function parseHash() {
+  const h = (location.hash || '#/').replace(/^#\/?/, '');
+  const parts = h.split('/').filter(Boolean);
+  return { page: parts[0] || 'overview', params: { id: parts[1] || null } };
+}
+function navigate(path) { location.hash = '#/' + path; }
+function handleRoute() {
+  const r = parseHash();
+  state.page = r.page;
+  state.params = r.params;
+  renderApp();
+  // Activate v4 visual effects after render
+  setTimeout(() => {
+    activateTilts();
+    activateCounters();
+  }, 50);
+  window.scrollTo(0, 0);
+}
+
+// ============================================================
+// SIDEBAR
+// ============================================================
+function renderSidebar() {
+  const nav = $('nav');
+  nav.innerHTML = '';
+  NAV_ITEMS.forEach(item => {
+    const btn = el('button', 'nav-item' + (state.page === item.id || (state.page === 'team' && item.id === 'teams') || (state.page === 'player' && item.id === 'players') || (state.page === 'venue' && item.id === 'venues') ? ' active' : ''));
+    btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${item.icon}</svg><span>${item.label}</span>`;
+    btn.onclick = () => navigate(item.id === 'overview' ? '' : item.id);
+    nav.appendChild(btn);
+  });
+
+  // Season filter
+  const sel = $('season-select');
+  if (!sel.options.length) {
+    sel.innerHTML = '<option value="all">All-time (2008–2026)</option>' +
+      Object.keys(DATA.seasons).sort((a,b) => b - a).map(y => `<option value="${y}">${y} season</option>`).join('');
+    sel.onchange = e => { state.season = e.target.value; renderApp(); };
+  }
+  sel.value = state.season;
+}
+
+// ============================================================
+// PAGE RENDERERS
+// ============================================================
+function renderApp() {
+  renderSidebar();
+  const v = $('view');
+  v.innerHTML = '';
+  v.style.animation = 'none'; void v.offsetWidth; v.style.animation = '';
+
+  switch (state.page) {
+    case 'overview': renderOverview(v); break;
+    case 'teams': renderTeams(v); break;
+    case 'team': renderTeamDetail(v, state.params.id); break;
+    case 'players': renderPlayers(v); break;
+    case 'player': renderPlayerDetail(v, state.params.id); break;
+    case 'venues': renderVenues(v); break;
+    case 'venue': renderVenueDetail(v, state.params.id); break;
+    case 'about': renderAbout(v); break;
+    default: renderOverview(v);
+  }
+}
+
+// -------------------- OVERVIEW --------------------
+function renderOverview(v) {
+  const isAll = state.season === 'all';
+  const k = isAll ? DATA.kpi_alltime : DATA.seasons[state.season];
+  const periodLabel = isAll ? '17 SEASONS · 2008–2026' : `${state.season} SEASON`;
+
+  // Trend lines: always show full history (filter doesn't apply to trend)
+  const yearsAll = Object.keys(DATA.seasons).filter(y => y !== '2026').sort();
+  const scoreVals = yearsAll.map(y => DATA.seasons[y].avg_score);
+  const sixVals = yearsAll.map(y => DATA.seasons[y].sixes);
+
+  const standings = isAll ? Object.values(DATA.teams).sort((a,b) => b.win_pct - a.win_pct).slice(0, 11)
+                          : DATA.season_detail[state.season].standings;
+
+  // Cap leaders
+  let orange, purple;
+  if (isAll) {
+    const topB = Object.values(DATA.batters).sort((a,b) => b.runs - a.runs)[0];
+    const topW = Object.values(DATA.bowlers).sort((a,b) => b.wickets - a.wickets)[0];
+    orange = { name: topB.name, val: topB.runs, label: 'runs', slug: slug(topB.name) };
+    purple = { name: topW.name, val: topW.wickets, label: 'wickets', slug: slug(topW.name) };
+  } else {
+    const sd = DATA.season_detail[state.season];
+    orange = { name: sd.top_batters[0]?.name, val: sd.top_batters[0]?.runs, label: 'runs', slug: sd.top_batters[0] ? slug(sd.top_batters[0].name) : null };
+    purple = { name: sd.top_bowlers[0]?.name, val: sd.top_bowlers[0]?.wickets, label: 'wickets', slug: sd.top_bowlers[0] ? slug(sd.top_bowlers[0].name) : null };
+  }
+
+  v.innerHTML = `
+    <div class="page-title-row">
+      <div>
+        <div class="page-meta" style="margin-bottom:10px">${periodLabel}</div>
+        <div class="page-title">${isAll ? 'IPL <em>Decoded</em>' : `Season <em>${state.season}</em>`}</div>
+      </div>
+    </div>
+    <p class="page-sub">A real-data analytics view of the Indian Premier League. Click any team or player to drill in.</p>
+
+    ${isAll ? `
+    <section class="hero-card hero-with-img fade-in">
+      <div class="ball-container">
+        <svg class="cricket-ball" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="ballGrad" cx="35%" cy="30%" r="65%">
+              <stop offset="0%" stop-color="#ff6b6b" stop-opacity="1"/>
+              <stop offset="55%" stop-color="#cc1f1f" stop-opacity="1"/>
+              <stop offset="100%" stop-color="#5a0000" stop-opacity="1"/>
+            </radialGradient>
+            <radialGradient id="ballHi" cx="30%" cy="25%" r="20%">
+              <stop offset="0%" stop-color="rgba(255,200,200,0.9)"/>
+              <stop offset="100%" stop-color="rgba(255,200,200,0)"/>
+            </radialGradient>
+          </defs>
+          <circle cx="50" cy="50" r="46" fill="url(#ballGrad)" stroke="#3a0000" stroke-width="0.5"/>
+          <ellipse cx="50" cy="50" rx="46" ry="14" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="0.6" stroke-dasharray="2 1.5"/>
+          <ellipse cx="50" cy="50" rx="46" ry="14" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="0.4" stroke-dasharray="1 1" transform="rotate(8 50 50)"/>
+          <circle cx="50" cy="50" r="46" fill="url(#ballHi)"/>
+        </svg>
+      </div>
+      <div class="hero-meta">FEATURED FINDING</div>
+      <h1>The toss is <em>not half the match</em>.</h1>
+      <p class="lede">Across 17 seasons and 1,193 matches, toss winners convert to match wins ${DATA.toss.winner_won_pct}% of the time. Barely better than a coin flip.</p>
+      <button class="hero-cta" onclick="document.getElementById('toss-section').scrollIntoView({behavior:'smooth'})">Read the analysis →</button>
+    </section>` : ''}
+
+    <div class="kpi-row fade-in d1">
+      <div class="kpi"><div class="kpi-label">Matches</div><div class="kpi-val">${fmt(k.matches)}</div></div>
+      <div class="kpi"><div class="kpi-label">Total Runs</div><div class="kpi-val">${k.total_runs ? (k.total_runs/1000).toFixed(0) : (k.runs/1000).toFixed(0)}<sub>K</sub></div></div>
+      <div class="kpi"><div class="kpi-label">Sixes</div><div class="kpi-val">${fmt(k.sixes)}</div></div>
+      <div class="kpi"><div class="kpi-label">Avg 1st Innings</div><div class="kpi-val">${k.avg_score || '—'}</div></div>
+    </div>
+
+    <!-- Cap row -->
+    <div class="cap-row fade-in d2">
+      <div class="cap-card cap-orange" onclick="navigate('player/${orange.slug}')">
+        <div class="cap-label">🟠 Orange Cap · Most Runs</div>
+        <div class="cap-name">${orange.name || '—'}</div>
+        <div class="cap-stat">${orange.val ? fmt(orange.val) : '—'} <span class="cap-stat-label">${orange.label}</span></div>
+      </div>
+      <div class="cap-card cap-purple" onclick="navigate('player/${purple.slug}')">
+        <div class="cap-label">🟣 Purple Cap · Most Wickets</div>
+        <div class="cap-name">${purple.name || '—'}</div>
+        <div class="cap-stat">${purple.val || '—'} <span class="cap-stat-label">${purple.label}</span></div>
+      </div>
+      <div class="cap-card cap-silver" onclick="navigate('teams')">
+        <div class="cap-label">⚡ Top Team</div>
+        <div class="cap-name">${standings[0]?.short || '—'}</div>
+        <div class="cap-stat">${standings[0]?.win_pct || '—'}% <span class="cap-stat-label">win rate</span></div>
+      </div>
+    </div>
+
+    ${isAll ? `
+    <div class="section-label">
+      <h2>The game got louder</h2>
+      <div class="label-meta">SEASONAL TREND · 2008–2025</div>
+    </div>
+    <div class="dual fade-in">
+      <div class="chart-card">
+        <div class="chart-head"><h3>Average first-innings score</h3><span class="trend">+${(scoreVals[scoreVals.length-1]-scoreVals[0]).toFixed(1)} runs</span></div>
+        <div class="chart-canvas-wrap"><canvas id="scoreChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-head"><h3>Sixes per season</h3><span class="trend">${(sixVals[sixVals.length-1]/sixVals[0]).toFixed(1)}× since 2008</span></div>
+        <div class="chart-canvas-wrap"><canvas id="sixChart"></canvas></div>
+      </div>
+    </div>` : ''}
+
+    <div class="section-label">
+      <h2>Standings</h2>
+      <div class="label-meta">${isAll ? 'WIN % · MIN 50 MATCHES' : `${state.season} SEASON`}</div>
+    </div>
+    <div class="standings-card fade-in">
+      <div class="tt-head">
+        <span></span>
+        <span>Team</span>
+        <span class="num h-played">P</span>
+        <span class="num h-won">W</span>
+        <span class="num">%</span>
+        <span class="h-bar"></span>
+      </div>
+      ${standings.map((t, i) => {
+        const team = isAll ? t : DATA.teams[t.short];
+        const color = team?.color || t.color;
+        const short = t.short;
+        const max = Math.max(...standings.map(x => x.win_pct));
+        const w = (t.win_pct / max) * 100;
+        return `<div class="tt-row" onclick="navigate('team/${short}')">
+          <div class="tt-rank ${i<3?'top':''}">${String(i+1).padStart(2,'0')}</div>
+          <div class="tt-team"><span class="tt-dot" style="background:${color}"></span>${(team && team.name) || t.team}</div>
+          <div class="tt-num">${t.played}</div>
+          <div class="tt-num">${t.won}</div>
+          <div class="tt-pct">${t.win_pct}<span style="color:var(--text-3); font-size:11px">%</span></div>
+          <div class="tt-bar"><div class="tt-bar-fill" style="width:${w}%; background:${color}"></div></div>
+        </div>`;
+      }).join('')}
+    </div>
+
+    ${isAll ? `
+    <div class="section-label" id="toss-section">
+      <h2>The toss truth</h2>
+      <div class="label-meta">N = 1,193 MATCHES</div>
+    </div>
+    <div class="toss-feature fade-in">
+      <div>
+        <div class="toss-bignum">${DATA.toss.winner_won_pct}<sup>%</sup></div>
+        <div class="toss-cap">Toss winners who actually won the match</div>
+      </div>
+      <div>
+        <p class="toss-quote">Across 17 seasons, the toss tipped the result <em>just barely</em> better than chance.</p>
+        <div class="toss-bars">
+          <div class="toss-bar"><div class="toss-bar-top"><span class="l">Field First Win Rate</span><span class="r">${DATA.toss.field_first_win_pct}%</span></div><div class="toss-bar-track"><div class="toss-bar-fill" style="width:${DATA.toss.field_first_win_pct}%; background:var(--accent-3)"></div></div></div>
+          <div class="toss-bar"><div class="toss-bar-top"><span class="l">Bat First Win Rate</span><span class="r">${DATA.toss.bat_first_win_pct}%</span></div><div class="toss-bar-track"><div class="toss-bar-fill" style="width:${DATA.toss.bat_first_win_pct}%; background:var(--accent-2)"></div></div></div>
+        </div>
+      </div>
+    </div>` : ''}
+  `;
+
+  if (isAll && $('scoreChart')) {
+    lineChart($('scoreChart'), yearsAll, scoreVals, '#ff3b41', ' runs avg');
+    barChart($('sixChart'), yearsAll, sixVals, '#ffb648', '#ff3b41', ' sixes');
+  }
+}
+
+// -------------------- TEAMS LIST --------------------
+function renderTeams(v) {
+  const teams = Object.values(DATA.teams).sort((a, b) => b.win_pct - a.win_pct);
+  v.innerHTML = `
+    <div class="page-title-row">
+      <div>
+        <div class="page-meta" style="margin-bottom:10px">FRANCHISES · CLICK TO EXPLORE</div>
+        <div class="page-title">All <em>teams</em></div>
+      </div>
+    </div>
+    <p class="page-sub">${teams.length} teams have played in the IPL since 2008. Sorted by all-time win percentage.</p>
+
+    <div class="team-grid">
+      ${teams.map((t, i) => `
+        <div class="team-card fade-in d${(i%4)+1}" style="--team-color:${t.color}" onclick="navigate('team/${t.short}')">
+          <div class="team-card-head">
+            <div class="team-card-short">${t.short}</div>
+            <div class="team-card-rank">#${String(i+1).padStart(2,'0')}</div>
+          </div>
+          <div class="team-card-name">${t.name}</div>
+          <div class="team-card-stats">
+            <div><div class="team-card-stat-label">Played</div><div class="team-card-stat-val">${t.played}</div></div>
+            <div><div class="team-card-stat-label">Won</div><div class="team-card-stat-val">${t.won}</div></div>
+            <div><div class="team-card-stat-label">Win %</div><div class="team-card-stat-val" style="color:${t.color}">${t.win_pct}</div></div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+// -------------------- TEAM DETAIL --------------------
+function renderTeamDetail(v, short) {
+  const t = DATA.teams[short];
+  if (!t) { v.innerHTML = '<p>Team not found.</p>'; return; }
+
+  const years = t.yearly.map(y => y.year);
+  const wonByYear = t.yearly.map(y => y.won);
+  const winPctByYear = t.yearly.map(y => Math.round(y.won/y.played*1000)/10);
+
+  v.innerHTML = `
+    <div class="breadcrumb">
+      <a href="#/">Overview</a><span class="sep">/</span>
+      <a href="#/teams">Teams</a><span class="sep">/</span>
+      <span style="color:${t.color}">${t.short}</span>
+    </div>
+
+    <div class="detail-hero" style="--team-color:${t.color}">
+      <div class="detail-hero-content">
+        <div class="detail-eyebrow">${t.short} · ALL-TIME PROFILE</div>
+        <h1 class="detail-title">${t.name}</h1>
+        <p class="detail-meta">${t.played} matches played across ${t.yearly.length} seasons since ${t.yearly[0].year}.</p>
+        <div class="detail-stats">
+          <div><div class="detail-stat-label">Played</div><div class="detail-stat-val">${t.played}</div></div>
+          <div><div class="detail-stat-label">Won</div><div class="detail-stat-val">${t.won}</div></div>
+          <div><div class="detail-stat-label">Win %</div><div class="detail-stat-val team-color">${t.win_pct}</div></div>
+          <div><div class="detail-stat-label">Seasons</div><div class="detail-stat-val">${t.yearly.length}</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="dual">
+      <div class="chart-card">
+        <div class="chart-head"><h3>Wins per season</h3><span class="trend" style="background:rgba(${parseInt(t.color.slice(1,3),16)},${parseInt(t.color.slice(3,5),16)},${parseInt(t.color.slice(5,7),16)},0.15); color:${t.color}">Total: ${t.won}</span></div>
+        <div class="chart-canvas-wrap"><canvas id="teamWinsChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-head"><h3>Win % per season</h3></div>
+        <div class="chart-canvas-wrap"><canvas id="teamPctChart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="lb-grid">
+      <div class="lb-card">
+        <h3>Top run-scorers (for this team)</h3>
+        <div class="lb-sub">CAREER WHILE PLAYING FOR ${t.short}</div>
+        ${t.top_batters.map((b, i) => `
+          <div class="lb-row" onclick="navigate('player/${slug(b.name)}')">
+            <div class="lb-rank ${i<3?'top':''}">${String(i+1).padStart(2,'0')}</div>
+            <div class="lb-name">${b.name}</div>
+            <div class="lb-stat-1">${fmt(b.runs)}</div>
+            <div class="lb-stat-2">SR ${b.sr}</div>
+          </div>
+        `).join('')}
+      </div>
+      <div class="lb-card">
+        <h3>Top wicket-takers (for this team)</h3>
+        <div class="lb-sub">EXCL. RUN-OUTS</div>
+        ${t.top_bowlers.map((b, i) => `
+          <div class="lb-row" onclick="navigate('player/${slug(b.name)}')">
+            <div class="lb-rank ${i<3?'top':''}">${String(i+1).padStart(2,'0')}</div>
+            <div class="lb-name">${b.name}</div>
+            <div class="lb-stat-1">${b.wickets}</div>
+            <div class="lb-stat-2">ECO ${b.economy}</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <div class="section-label">
+      <h2>Head-to-head</h2>
+      <div class="label-meta">VS OTHER TEAMS</div>
+    </div>
+    <div class="h2h-grid">
+      ${t.h2h.map(h => `
+        <div class="h2h-card" onclick="navigate('team/${h.short}')" style="cursor:pointer">
+          <div class="h2h-card-team"><span class="h2h-card-dot" style="background:${h.color}"></span>vs ${h.short}</div>
+          <div class="h2h-numbers">
+            <span class="h2h-record">${h.won}–${h.played-h.won}</span>
+            <span class="h2h-pct" style="color:${h.win_pct>=50 ? 'var(--green)' : 'var(--accent)'}">${h.win_pct}%</span>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+
+  barChart($('teamWinsChart'), years, wonByYear, t.color, t.color + '88', ' wins');
+  lineChart($('teamPctChart'), years, winPctByYear, t.color, '%');
+}
+
+// -------------------- PLAYERS LIST --------------------
+let playerTab = 'batters';
+function renderPlayers(v) {
+  const data = playerTab === 'batters'
+    ? Object.values(DATA.batters).sort((a,b) => b.runs - a.runs)
+    : Object.values(DATA.bowlers).sort((a,b) => b.wickets - a.wickets);
+
+  v.innerHTML = `
+    <div class="page-title-row">
+      <div>
+        <div class="page-meta" style="margin-bottom:10px">TOP 30 · CLICK FOR FULL CAREER PROFILE</div>
+        <div class="page-title"><em>Players</em></div>
+      </div>
+    </div>
+    <p class="page-sub">All-time leading batsmen and bowlers across 17 IPL seasons.</p>
+
+    <div class="tabs">
+      <button class="tab-btn ${playerTab==='batters'?'active':''}" onclick="playerTab='batters'; renderApp()">🏏 Batters</button>
+      <button class="tab-btn ${playerTab==='bowlers'?'active':''}" onclick="playerTab='bowlers'; renderApp()">🎯 Bowlers</button>
+    </div>
+
+    <div class="player-list">
+      ${data.map((p, i) => `
+        <div class="player-card" onclick="navigate('player/${slug(p.name)}')">
+          <div class="player-avatar" style="background:${avatarBg(p.name)}">${initials(p.name)}</div>
+          <div class="player-card-info">
+            <div class="player-card-name">${p.name}</div>
+            <div class="player-card-stat">${playerTab === 'batters' ? `${fmt(p.runs)} runs · SR ${p.sr}` : `${p.wickets} wkts · ECO ${p.economy}`}</div>
+          </div>
+          <div class="player-card-rank">${String(i+1).padStart(2,'0')}</div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+// -------------------- PLAYER DETAIL --------------------
+function renderPlayerDetail(v, slugId) {
+  const name = BATTER_SLUGS[slugId] || BOWLER_SLUGS[slugId];
+  if (!name) { v.innerHTML = '<p>Player not found. <a href="#/players" style="color:var(--accent)">Back to players</a></p>'; return; }
+  const isBatter = !!BATTER_SLUGS[slugId];
+  const p = isBatter ? DATA.batters[name] : DATA.bowlers[name];
+
+  const years = p.yearly.map(y => y.year);
+  const primaryVals = isBatter ? p.yearly.map(y => y.runs) : p.yearly.map(y => y.wickets);
+  const secondaryVals = isBatter ? p.yearly.map(y => y.sr) : p.yearly.map(y => y.economy);
+
+  v.innerHTML = `
+    <div class="breadcrumb">
+      <a href="#/">Overview</a><span class="sep">/</span>
+      <a href="#/players">Players</a><span class="sep">/</span>
+      <span>${p.name}</span>
+    </div>
+
+    <div class="player-detail-hero">
+      <div class="player-avatar" style="background:${avatarBg(p.name)}">${initials(p.name)}</div>
+      <div>
+        <div class="player-type-badge">${isBatter ? '🏏 BATTER' : '🎯 BOWLER'}</div>
+        <h1>${p.name}</h1>
+        <div class="detail-meta">Played for: ${p.teams.join(' · ')}</div>
+      </div>
+    </div>
+
+    <div class="kpi-row">
+      ${isBatter ? `
+        <div class="kpi"><div class="kpi-label">Runs</div><div class="kpi-val">${fmt(p.runs)}</div></div>
+        <div class="kpi"><div class="kpi-label">Strike Rate</div><div class="kpi-val">${p.sr}</div></div>
+        <div class="kpi"><div class="kpi-label">Sixes</div><div class="kpi-val">${fmt(p.sixes)}</div></div>
+        <div class="kpi"><div class="kpi-label">Fours</div><div class="kpi-val">${fmt(p.fours)}</div></div>
+      ` : `
+        <div class="kpi"><div class="kpi-label">Wickets</div><div class="kpi-val">${p.wickets}</div></div>
+        <div class="kpi"><div class="kpi-label">Economy</div><div class="kpi-val">${p.economy}</div></div>
+        <div class="kpi"><div class="kpi-label">Balls Bowled</div><div class="kpi-val">${fmt(p.balls)}</div></div>
+        <div class="kpi"><div class="kpi-label">Runs Conceded</div><div class="kpi-val">${fmt(p.runs_conceded)}</div></div>
+      `}
+    </div>
+
+    <div class="dual">
+      <div class="chart-card">
+        <div class="chart-head"><h3>${isBatter ? 'Runs' : 'Wickets'} by season</h3>
+          ${p.best_season ? `<span class="trend">Best: ${p.best_season.year} (${isBatter ? p.best_season.runs+' runs' : p.best_season.wickets+' wkts'})</span>` : ''}
+        </div>
+        <div class="chart-canvas-wrap"><canvas id="pPrim"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-head"><h3>${isBatter ? 'Strike rate' : 'Economy'} by season</h3></div>
+        <div class="chart-canvas-wrap"><canvas id="pSec"></canvas></div>
+      </div>
+    </div>
+  `;
+
+  const c1 = isBatter ? '#ff3b41' : '#a855f7';
+  barChart($('pPrim'), years, primaryVals, c1, c1 + '66', isBatter ? ' runs' : ' wickets');
+  lineChart($('pSec'), years, secondaryVals, '#4cc9f0', isBatter ? ' SR' : ' ECO');
+}
+
+// -------------------- VENUES LIST --------------------
+function renderVenues(v) {
+  const venues = Object.values(DATA.venues).sort((a,b) => b.matches - a.matches);
+  v.innerHTML = `
+    <div class="page-title-row">
+      <div>
+        <div class="page-meta" style="margin-bottom:10px">${venues.length} VENUES · CLICK TO EXPLORE</div>
+        <div class="page-title">The <em>grounds</em></div>
+      </div>
+    </div>
+    <p class="page-sub">Every venue that has hosted at least 10 IPL matches, ranked by total matches hosted.</p>
+
+    <div class="venue-grid">
+      ${venues.map((vn, i) => `
+        <div class="venue-card-pro" onclick="navigate('venue/${slug(vn.name)}')">
+          <div class="venue-rank">${String(i+1).padStart(2,'0')}</div>
+          <div class="venue-name">${vn.name}</div>
+          <div class="venue-stats">
+            <div class="venue-stat-block"><div class="l">Matches</div><div class="v">${vn.matches}</div></div>
+            <div class="venue-stat-block"><div class="l">Avg Score</div><div class="v">${vn.avg_first_innings}</div></div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+// -------------------- VENUE DETAIL --------------------
+function renderVenueDetail(v, slugId) {
+  const name = VENUE_SLUGS[slugId];
+  if (!name) { v.innerHTML = '<p>Venue not found.</p>'; return; }
+  const vn = DATA.venues[name];
+
+  v.innerHTML = `
+    <div class="breadcrumb">
+      <a href="#/">Overview</a><span class="sep">/</span>
+      <a href="#/venues">Venues</a><span class="sep">/</span>
+      <span>${vn.name}</span>
+    </div>
+
+    <div class="detail-hero" style="--team-color:var(--accent-2)">
+      <div class="detail-hero-content">
+        <div class="detail-eyebrow">VENUE PROFILE · ${vn.city || ''}</div>
+        <h1 class="detail-title">${vn.name}</h1>
+        <p class="detail-meta">Hosting IPL matches since ${vn.first_year} · ${vn.matches} matches and counting.</p>
+        <div class="detail-stats">
+          <div><div class="detail-stat-label">Matches</div><div class="detail-stat-val">${vn.matches}</div></div>
+          <div><div class="detail-stat-label">Avg 1st Inn</div><div class="detail-stat-val team-color">${vn.avg_first_innings}</div></div>
+          <div><div class="detail-stat-label">Field First %</div><div class="detail-stat-val">${vn.field_first_pct}</div></div>
+          <div><div class="detail-stat-label">Years Active</div><div class="detail-stat-val">${vn.latest_year - vn.first_year + 1}</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="lb-grid">
+      <div class="lb-card">
+        <h3>Toss decision split</h3>
+        <div class="lb-sub">PREFERENCE AT THIS GROUND</div>
+        <div class="toss-bars">
+          <div class="toss-bar"><div class="toss-bar-top"><span class="l">Captains chose to FIELD</span><span class="r">${vn.field_first_pct}%</span></div><div class="toss-bar-track"><div class="toss-bar-fill" style="width:${vn.field_first_pct}%; background:var(--accent-3)"></div></div></div>
+          <div class="toss-bar"><div class="toss-bar-top"><span class="l">Captains chose to BAT</span><span class="r">${vn.bat_first_pct}%</span></div><div class="toss-bar-track"><div class="toss-bar-fill" style="width:${vn.bat_first_pct}%; background:var(--accent-2)"></div></div></div>
+        </div>
+        <div style="margin-top:20px; padding-top:16px; border-top:1px solid var(--border)">
+          <div class="lb-sub" style="margin-bottom:10px">WHEN CAPTAIN'S DECISION = WIN</div>
+          <div class="toss-bars">
+            <div class="toss-bar"><div class="toss-bar-top"><span class="l">Field-first toss-winner won</span><span class="r">${vn.field_first_win_pct}%</span></div><div class="toss-bar-track"><div class="toss-bar-fill" style="width:${vn.field_first_win_pct}%; background:var(--green)"></div></div></div>
+            <div class="toss-bar"><div class="toss-bar-top"><span class="l">Bat-first toss-winner won</span><span class="r">${vn.bat_first_win_pct}%</span></div><div class="toss-bar-track"><div class="toss-bar-fill" style="width:${vn.bat_first_win_pct}%; background:var(--purple)"></div></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="lb-card">
+        <h3>Highest team totals here</h3>
+        <div class="lb-sub">TOP 3 INNINGS SCORES</div>
+        ${vn.top_totals.map((t, i) => `
+          <div class="lb-row">
+            <div class="lb-rank ${i<3?'top':''}">${String(i+1).padStart(2,'0')}</div>
+            <div class="lb-name">${t.team}</div>
+            <div class="lb-stat-1">${t.runs}</div>
+            <div class="lb-stat-2">RUNS</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+// -------------------- ABOUT --------------------
+function renderAbout(v) {
+  v.innerHTML = `
+    <div class="about-hero">
+      <div class="eyebrow">METHODOLOGY · DATA · CREDITS</div>
+      <h1>About this <em>dashboard</em></h1>
+      <p>An end-to-end data analytics project: from raw CSV cleaning to interactive 3D visualization. Built solo as a portfolio piece by a data analyst who ships.</p>
+    </div>
+
+    <div class="about-card">
+      <h3>📊 The data</h3>
+      <p>Public IPL ball-by-ball dataset covering every delivery from 2008 to 2026. Cleaned and processed with Python (pandas).</p>
+      <ul>
+        <li><strong>Total matches</strong><span>${fmt(DATA.kpi_alltime.matches)}</span></li>
+        <li><strong>Total balls bowled</strong><span>${fmt(DATA.kpi_alltime.balls)}</span></li>
+        <li><strong>Total runs scored</strong><span>${fmt(DATA.kpi_alltime.runs)}</span></li>
+        <li><strong>Total wickets</strong><span>${fmt(DATA.kpi_alltime.wickets)}</span></li>
+        <li><strong>Seasons covered</strong><span>2008 – 2026 (17 seasons)</span></li>
+      </ul>
+    </div>
+
+    <div class="about-card">
+      <h3>🛠 Tech stack</h3>
+      <p>Built with code I wrote, not templates I downloaded.</p>
+      <ul>
+        <li><strong>Data cleaning</strong><span><code>Python</code> <code>pandas</code></span></li>
+        <li><strong>Aggregation</strong><span><code>Python</code> <code>SQL queries</code></span></li>
+        <li><strong>Frontend</strong><span><code>HTML</code> <code>CSS</code> <code>Vanilla JS</code></span></li>
+        <li><strong>3D / Animation</strong><span><code>CSS 3D Transforms</code> <code>SVG</code></span></li>
+        <li><strong>Charts</strong><span><code>Chart.js</code></span></li>
+        <li><strong>Hosting</strong><span><code>GitHub Pages</code></span></li>
+      </ul>
+    </div>
+
+    <div class="about-card">
+      <h3>🧹 Data cleaning challenges</h3>
+      <p>The raw dataset had two real-world issues that, if ignored, silently break every team and venue analysis:</p>
+      <ul>
+        <li><strong>Team rebrands</strong><span>Delhi Daredevils → Delhi Capitals, etc.</span></li>
+        <li><strong>Venue duplicates</strong><span>59 → 37 unique venues after cleaning</span></li>
+      </ul>
+      <p style="margin-top:14px">After cleaning: 19 → 14 teams, 59 → 20+ active venues. The win % rankings, the highest-scoring venues — none of it works without this step.</p>
+    </div>
+
+    <div class="about-card">
+      <h3>👤 Built by</h3>
+      <p style="font-size:16px"><strong>Ankit Gupta</strong> — final-year BCA student at J.C. Bose University (YMCA).</p>
+      <p>Aspiring data analyst, currently open to internships and entry-level roles in Delhi NCR or remote.</p>
+      <ul>
+        <li><strong>LinkedIn</strong><span><a href="https://linkedin.com/in/ankit-gupta-data-analyst" target="_blank" style="color:var(--accent)">in/ankit-gupta-data-analyst ↗</a></span></li>
+        <li><strong>Other projects</strong><span><a href="https://allsmartcalculator.tech" target="_blank" style="color:var(--accent)">allsmartcalculator.tech ↗</a></span></li>
+      </ul>
+      <div class="img-credit">
+        <strong>Disclaimer:</strong> Non-commercial educational portfolio project. All team/player names referenced are property of BCCI, IPL franchises, and respective owners. Not affiliated with or endorsed by IPL or BCCI.
+        <br>
+        Stadium photos from Pexels (free for commercial use). Data from public IPL ball-by-ball records.
+      </div>
+    </div>
+  `;
+}
+
+// ============================================================
+// 3D EFFECTS & ANIMATIONS (v4)
+// ============================================================
+
+// 3D tilt effect for cards
+function attachTilt(element, max = 6) {
+  let rafId = null;
+  element.addEventListener('mousemove', (e) => {
+    const rect = element.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const cx = rect.width / 2;
+    const cy = rect.height / 2;
+    const rotX = ((y - cy) / cy) * -max;
+    const rotY = ((x - cx) / cx) * max;
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(() => {
+      element.classList.add('tilting');
+      element.style.transform = `perspective(1000px) rotateX(${rotX}deg) rotateY(${rotY}deg) translateZ(0)`;
+    });
+  });
+  element.addEventListener('mouseleave', () => {
+    element.classList.remove('tilting');
+    element.style.transform = '';
+  });
+}
+
+// Apply tilt to all .tilt-card elements after each render
+function activateTilts() {
+  document.querySelectorAll('.team-card, .player-card, .venue-card-pro, .cap-card, .hl-card').forEach(el => {
+    if (!el.dataset.tilt) {
+      el.dataset.tilt = '1';
+      attachTilt(el, el.classList.contains('cap-card') ? 4 : 6);
+    }
+  });
+}
+
+// Animated count-up for KPI values
+function countUp(element, target, duration = 1400) {
+  if (!isFinite(target) || target === 0) { element.textContent = target; return; }
+  const startTime = performance.now();
+  const isFloat = !Number.isInteger(target);
+  function update(now) {
+    const elapsed = now - startTime;
+    const progress = Math.min(elapsed / duration, 1);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    const current = target * eased;
+    element.textContent = isFloat ? current.toFixed(1) : Math.floor(current).toLocaleString('en-IN');
+    if (progress < 1) requestAnimationFrame(update);
+    else element.textContent = isFloat ? target.toFixed(1) : target.toLocaleString('en-IN');
+  }
+  requestAnimationFrame(update);
+}
+
+// Trigger count-up on KPI values that have data-count attribute
+function activateCounters() {
+  document.querySelectorAll('[data-count]').forEach(el => {
+    if (el.dataset.counted) return;
+    el.dataset.counted = '1';
+    const val = parseFloat(el.dataset.count);
+    const suffix = el.dataset.suffix || '';
+    el.textContent = '0';
+    countUp(el, val, 1400);
+  });
+}
+
+// Floating particles background (subtle ambient effect)
+function createParticles() {
+  if (document.querySelector('.particles')) return;
+  const container = document.createElement('div');
+  container.className = 'particles';
+  const colors = ['', 'gold', 'blue', '', '']; // weighted toward red
+  for (let i = 0; i < 24; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle ' + colors[i % colors.length];
+    p.style.left = Math.random() * 100 + '%';
+    p.style.animationDelay = -(Math.random() * 25) + 's';
+    p.style.animationDuration = (18 + Math.random() * 16) + 's';
+    p.style.bottom = -Math.random() * 200 + 'px';
+    container.appendChild(p);
+  }
+  document.body.appendChild(container);
+}
+
+// ============================================================
+// INIT
+// ============================================================
+window.addEventListener('hashchange', handleRoute);
+window.addEventListener('load', () => {
+  createParticles();
+  handleRoute();
+});
+window.navigate = navigate;
+
+</script>
+</body>
+</html>
